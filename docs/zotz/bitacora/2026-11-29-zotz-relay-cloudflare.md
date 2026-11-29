@@ -8,4 +8,5 @@
 - Se quitaron `api/`, `vercel.json`, el almacén de Upstash, el de memoria y el servidor local de Node: `npm run dev` es `wrangler dev`.
 - Guía actualizada: [`guias/RELAY.md`](../guias/RELAY.md) (despliegue, costos del plan gratis, desarrollo local) y el §8 de [`TASKS-SPEC.md`](../specs/TASKS-SPEC.md).
 - Verificado: `npm test` (10 pruebas; las nuevas cubren numeración tras reiniciar, retención de 7 días, entregas repetidas, documentos y un webhook firmado que llega a `/v1/events`), `tsc` para Node y para Workers, y `wrangler dev` con el runtime de Cloudflare: el long-poll recibió el webhook al segundo, firma mala → 401, entrega repetida → `duplicate`, sin token → 401.
-- **Sin probar:** el despliegue real en Cloudflare y una GitHub App mandando webhooks (esperan el `wrangler login` y la App).
+- **Desplegado** el 2026-11-29 en `https://zotz-relay.rodriguezrosales-development.workers.dev` (cuenta de Cloudflare de Hugo). En producción: `GET /` responde, el token de la Mac entra, sin token da 401 y un webhook firmado con el secreto se acepta. Secretos y tokens solo en `~/.zotz-relay/` (modo 600) y en los secretos del Worker.
+- **Sin probar:** una GitHub App real mandando webhooks y el tablero de Zotz conectado al relay.
