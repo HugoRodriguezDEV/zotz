@@ -27002,7 +27002,8 @@
       "statusStandby": "Ready. Connects when a phone needs it.",
       "statusStarting": "Starting…",
       "title": "Own relay",
-      "urlLabel": "Relay URL"
+      "urlLabel": "Relay URL",
+      "urlPlaceholder": "https://zotz-mobile-relay.<account>.workers.dev"
     }
   }
 }

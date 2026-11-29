@@ -26,13 +26,15 @@ async function checkAssignment(response: Response, origin: string, report: ZotzO
   if (!response.ok) {
     return response
   }
-  const body = (await response
+  const body: unknown = await response
     .clone()
     .json()
-    .catch(() => null)) as { cellUrl?: unknown } | null
+    .catch(() => null)
+  const cellUrl =
+    typeof body === 'object' && body !== null && 'cellUrl' in body ? body.cellUrl : null
   let cellOrigin: string | null = null
   try {
-    cellOrigin = typeof body?.cellUrl === 'string' ? new URL(body.cellUrl).origin : null
+    cellOrigin = typeof cellUrl === 'string' ? new URL(cellUrl).origin : null
   } catch {
     cellOrigin = null
   }
@@ -75,8 +77,10 @@ export function zotzOwnRelayServiceOptions(
   const fetch: typeof globalThis.fetch = async (input, init) => {
     const url = new URL(input instanceof Request ? input.url : String(input))
     if (url.href === tokenEndpoint) {
-      const body = JSON.parse(String(init?.body ?? '{}')) as { relayHostId?: unknown }
-      if (typeof body.relayHostId !== 'string' || !RELAY_HOST_ID.test(body.relayHostId)) {
+      const body: unknown = JSON.parse(String(init?.body ?? '{}'))
+      const relayHostId =
+        typeof body === 'object' && body !== null && 'relayHostId' in body ? body.relayHostId : null
+      if (typeof relayHostId !== 'string' || !RELAY_HOST_ID.test(relayHostId)) {
         return new Response(null, { status: 400 })
       }
       return Response.json(
@@ -84,7 +88,7 @@ export function zotzOwnRelayServiceOptions(
           key,
           userId: IDENTITY.userId,
           profileId: IDENTITY.profileId,
-          relayHostId: body.relayHostId,
+          relayHostId,
           now: Date.now(),
           ttlMs: HOST_JWT_TTL_MS
         })

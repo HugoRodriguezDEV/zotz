@@ -44,6 +44,18 @@ function errorText(error: CheckError | ZotzMobileRelayError, t: Translate): stri
   }
 }
 
+// Outside the component: the React Compiler skips components with try/finally.
+async function checkRelay(
+  api: NonNullable<typeof window.api.zotzMobileRelay>,
+  url: string
+): Promise<ZotzMobileRelayCheck> {
+  try {
+    return await api.check(url.trim())
+  } catch {
+    return { ok: false, error: 'unreachable' }
+  }
+}
+
 function statusText(relay: MobileRelayStatusDetail, t: Translate): string {
   switch (relay.status) {
     case 'registered':
@@ -96,18 +108,13 @@ export function ZotzOwnRelaySettingView({
   const connect = async (target: string): Promise<void> => {
     setBusy(true)
     setError(null)
-    try {
-      const check = await api.check(target.trim())
-      if (check.ok) {
-        onChange({ url: check.url, enabled: true })
-        setUrl('')
-      } else {
-        setError(errorText(check.error, t))
-      }
-    } catch {
-      setError(errorText('unreachable', t))
-    } finally {
-      setBusy(false)
+    const check = await checkRelay(api, target)
+    setBusy(false)
+    if (check.ok) {
+      onChange({ url: check.url, enabled: true })
+      setUrl('')
+    } else {
+      setError(errorText(check.error, t))
     }
   }
 
@@ -202,10 +209,14 @@ export function ZotzOwnRelaySettingView({
           <Input
             value={url}
             onChange={(event) => setUrl(event.target.value)}
-            placeholder="https://zotz-mobile-relay.<account>.workers.dev"
+            placeholder={t(
+              'zotz.mobileRelay.urlPlaceholder',
+              'https://zotz-mobile-relay.<account>.workers.dev'
+            )}
             aria-label={t('zotz.mobileRelay.urlLabel', 'Relay URL')}
             aria-invalid={error ? true : undefined}
-            className="h-8 min-w-64 flex-1 font-mono text-xs"
+            variant="code"
+            className="h-8 min-w-64 flex-1"
             spellCheck={false}
           />
           <Button type="submit" size="sm" disabled={busy || !url.trim()}>

@@ -1,5 +1,6 @@
 import { createPublicKey, verify } from 'node:crypto'
 import { afterEach, describe, expect, it, vi } from 'vitest'
+import { z } from 'zod'
 import { setZotzOwnRelayOrigin } from '../../../shared/zotz/zotz-network-policy'
 import type { ZotzTaskSecretFile } from '../tasks/zotz-task-secret-file'
 import { loadOrCreateZotzOwnRelayHostKey } from './zotz-own-relay-host-key'
@@ -7,7 +8,10 @@ import { zotzOwnRelayServiceOptions } from './zotz-own-relay-service'
 
 const ORIGIN = 'https://zotz-mobile-relay.example.workers.dev'
 
-function secretFile(sealed: string | null, readable = true): ZotzTaskSecretFile {
+function secretFile(
+  sealed: string | null,
+  readable = true
+): Pick<ZotzTaskSecretFile, 'has' | 'read' | 'set'> {
   let stored = sealed
   return {
     has: async () => stored !== null,
@@ -16,7 +20,7 @@ function secretFile(sealed: string | null, readable = true): ZotzTaskSecretFile 
       stored = value
       return true
     }
-  } as unknown as ZotzTaskSecretFile
+  }
 }
 
 async function relay() {
@@ -39,7 +43,7 @@ describe('Zotz own mobile relay', () => {
       method: 'POST',
       body: JSON.stringify({ relayHostId: 'AbCdEfGhIjKlMnOp' })
     })
-    const { relayToken } = (await response.json()) as { relayToken: string }
+    const { relayToken } = z.object({ relayToken: z.string() }).parse(await response.json())
     const [header, payload, signature] = relayToken.split('.')
     expect(JSON.parse(Buffer.from(payload, 'base64url').toString())).toMatchObject({
       sub: 'zotz',
