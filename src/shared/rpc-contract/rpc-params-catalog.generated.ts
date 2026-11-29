@@ -816,6 +816,7 @@ import {
   ZotzFlowsSaveParams,
   ZotzFlowsSubscribeParams
 } from './zotz/zotz-flows-params'
+import { ZotzMobileRelayJwksParams } from './zotz/zotz-mobile-relay-params'
 import { ZotzShortNameSetParams, ZotzShortNamesListParams } from './zotz/zotz-short-name-params'
 import {
   ZotzSystemMonitorCloseProcessParams,
@@ -1757,6 +1758,7 @@ export const RPC_PARAMS_BY_METHOD = {
   'zotz.flows.subscribe': ZotzFlowsSubscribeParams,
   'zotz.links.messages': ZotzLinkMessagesParams,
   'zotz.links.setPeers': ZotzLinkSetPeersParams,
+  'zotz.mobileRelay.jwks': ZotzMobileRelayJwksParams,
   'zotz.shortNames.list': ZotzShortNamesListParams,
   'zotz.shortNames.set': ZotzShortNameSetParams,
   'zotz.systemMonitor.closeProcess': ZotzSystemMonitorCloseProcessParams,

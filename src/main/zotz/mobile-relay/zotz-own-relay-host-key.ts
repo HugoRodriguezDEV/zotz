@@ -3,13 +3,14 @@ import {
   createPrivateKey,
   generateKeyPairSync,
   sign,
+  type JsonWebKey,
   type KeyObject
 } from 'node:crypto'
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
-import { dirname } from 'node:path'
+import type { ZotzTaskSecretFile } from '../tasks/zotz-task-secret-file'
 
 // Must match the Worker's RELAY_JWT_AUDIENCE (cloud/apps/zotz-mobile-relay/wrangler.jsonc).
 const RELAY_JWT_AUDIENCE = 'orca-relay'
+const SECRET_ID = 'host-key'
 
 export type ZotzOwnRelayHostKey = {
   kid: string
@@ -17,24 +18,29 @@ export type ZotzOwnRelayHostKey = {
   publicJwk: JsonWebKey & { kid: string }
 }
 
-/** This desktop's ES256 key for the own relay; the Worker's RELAY_JWKS lists its public half. */
-export function loadOrCreateZotzOwnRelayHostKey(file: string): ZotzOwnRelayHostKey {
-  if (!existsSync(file)) {
-    mkdirSync(dirname(file), { recursive: true, mode: 0o700 })
-    const { privateKey } = generateKeyPairSync('ec', { namedCurve: 'P-256' })
-    writeFileSync(file, JSON.stringify(privateKey.export({ format: 'jwk' })), {
-      mode: 0o600,
-      flag: 'wx'
-    })
-  }
-  const privateKey = createPrivateKey({
-    key: JSON.parse(readFileSync(file, 'utf8')),
-    format: 'jwk'
-  })
+function hostKeyFrom(privateJwk: JsonWebKey): ZotzOwnRelayHostKey {
+  const privateKey = createPrivateKey({ key: privateJwk, format: 'jwk' })
   const { kty, crv, x, y } = privateKey.export({ format: 'jwk' })
   // RFC 7638 thumbprint: a stable kid, so the JWKS can list several desktops.
   const kid = createHash('sha256').update(JSON.stringify({ crv, kty, x, y })).digest('base64url')
   return { kid, privateKey, publicJwk: { kty, crv, x, y, kid, alg: 'ES256', use: 'sig' } }
+}
+
+/**
+ * This desktop's ES256 key for the own relay, sealed with the OS secret store; the Worker's
+ * RELAY_JWKS lists its public half. Null when the OS can't seal or open it; never kept in clear.
+ */
+export async function loadOrCreateZotzOwnRelayHostKey(
+  secrets: ZotzTaskSecretFile
+): Promise<ZotzOwnRelayHostKey | null> {
+  if (await secrets.has(SECRET_ID)) {
+    // A sealed key that won't open (locked keychain) is kept: a new one would need a new RELAY_JWKS.
+    const saved = await secrets.read(SECRET_ID)
+    return saved ? hostKeyFrom(JSON.parse(saved) as JsonWebKey) : null
+  }
+  const { privateKey } = generateKeyPairSync('ec', { namedCurve: 'P-256' })
+  const privateJwk = privateKey.export({ format: 'jwk' })
+  return (await secrets.set(SECRET_ID, JSON.stringify(privateJwk))) ? hostKeyFrom(privateJwk) : null
 }
 
 export function zotzOwnRelayJwks(key: ZotzOwnRelayHostKey): { keys: JsonWebKey[] } {

@@ -13,6 +13,7 @@ import type { MobilePairingConnectionMode } from '../../../../../shared/remote-r
 import { MobilePairingPathOption } from './MobilePairingPathOption'
 import { MobileRelaySignInPanel } from './MobileRelaySignInPanel'
 import { relayClockSkewMessage } from '../relay-clock-skew-message'
+import { useMobileRelaySignedIn } from '../../settings/mobile/zotz/use-zotz-own-relay'
 
 function relayStatusLabel(status: MobileRelayStatus, t: Translate = translate): string {
   if (status === 'registered') {
@@ -56,7 +57,9 @@ export function MobilePairingConnectionOptions({
   const t = useTranslate()
   const authStatus = useAppStore((state) => state.orcaProfileAuthStatus)
   const [relayStatus, setRelayStatus] = useState<MobileRelayStatusDetail>({ status: 'offline' })
-  const signedIn = authStatus?.state === 'connected'
+  const signedIn = useMobileRelaySignedIn()
+  // Zotz: signed in through the own relay rather than an Orca account.
+  const ownRelay = signedIn && authStatus?.state !== 'connected'
   const reconnectRequired = authStatus?.state === 'reconnect-required'
   // Unconfigured builds have no Relay sign-in endpoint; mark unavailable instead of offering a dead CTA.
   const configured = authStatus?.configured !== false
@@ -139,20 +142,29 @@ export function MobilePairingConnectionOptions({
             optionRefs.current.automatic = el
           }}
           onSelect={() => onChange('automatic')}
-          title={t(
-            'auto.components.settings.MobilePairingConnectionOptions.anywhereTitle',
-            'Orca Relay'
-          )}
+          title={
+            ownRelay
+              ? t('zotz.mobileRelay.title', 'Own relay')
+              : t(
+                  'auto.components.settings.MobilePairingConnectionOptions.anywhereTitle',
+                  'Orca Relay'
+                )
+          }
           description={
             relayUnavailable
               ? t(
                   'auto.components.settings.MobilePairingConnectionOptions.relayUnavailable',
                   'Orca Relay isn’t available in this build. Use LAN.'
                 )
-              : t(
-                  'auto.components.settings.MobilePairingConnectionOptions.anywhereDescription',
-                  'Phone can be on cellular or any Wi‑Fi. Sign-in required for Relay only.'
-                )
+              : ownRelay
+                ? t(
+                    'zotz.mobileRelay.pathDescription',
+                    'Phone can be on cellular or any Wi‑Fi, through your relay. No account needed.'
+                  )
+                : t(
+                    'auto.components.settings.MobilePairingConnectionOptions.anywhereDescription',
+                    'Phone can be on cellular or any Wi‑Fi. Sign-in required for Relay only.'
+                  )
           }
           trailing={
             relayUnavailable ? (

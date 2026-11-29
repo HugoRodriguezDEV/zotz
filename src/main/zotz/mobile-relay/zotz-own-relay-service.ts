@@ -1,12 +1,13 @@
-import { join } from 'node:path'
 import type { OrcaCloudAuthConfig } from '../../orca-profiles/cloud-auth/profile-cloud-auth-config'
 import type { RelayAuthContext } from '../../runtime/mobile-cloud-relay/authentication/relay-auth-identity'
-import { cleanCloudServiceOrigin } from '../../../shared/cloud-service-url'
-import { isZotzOrcaCloudHost } from '../../../shared/zotz/zotz-network-policy'
-import { loadOrCreateZotzOwnRelayHostKey, mintZotzOwnRelayHostJwt } from './zotz-own-relay-host-key'
+import { isZotzOwnRelayRequestAllowed } from '../../../shared/zotz/zotz-network-policy'
+import type { ZotzMobileRelayError } from '../../../shared/zotz/mobile-relay/zotz-mobile-relay-types'
+import { mintZotzOwnRelayHostJwt, type ZotzOwnRelayHostKey } from './zotz-own-relay-host-key'
 
 const HOST_JWT_TTL_MS = 60 * 60_000
 const RELAY_HOST_ID = /^[A-Za-z0-9_-]{16}$/
+// One user per relay; hosts differ by relayHostId, so the account stays put across key rotations.
+const IDENTITY = { userId: 'zotz', profileId: 'zotz-own-relay', organizationId: '' }
 
 export type ZotzOwnRelayServiceOptions = {
   authConfig: OrcaCloudAuthConfig
@@ -14,45 +15,50 @@ export type ZotzOwnRelayServiceOptions = {
   fetch: typeof globalThis.fetch
 }
 
-export type ZotzOwnRelayConfig = { origin: string; keyFile: string }
+/** What the director's answers say about the relay: null once an assignment lands here. */
+export type ZotzOwnRelayReport = (error: ZotzMobileRelayError | null) => void
 
-// Fase 0 reads env vars; the settings switch comes later (docs/zotz/specs/SPEC-relay-propio.md).
-export function readZotzOwnRelayConfig(
-  userDataPath: string,
-  env: NodeJS.ProcessEnv = process.env
-): ZotzOwnRelayConfig | null {
-  const origin = cleanCloudServiceOrigin(env.ZOTZ_OWN_RELAY_URL, false)
-  if (!origin || isZotzOrcaCloudHost(new URL(origin).hostname)) {
-    return null
+async function checkAssignment(response: Response, origin: string, report: ZotzOwnRelayReport) {
+  if (response.status === 401) {
+    report('key_refused')
+    return response
   }
-  const keyFile =
-    env.ZOTZ_OWN_RELAY_KEY_FILE?.trim() || join(userDataPath, 'zotz-own-relay', 'host-key.json')
-  return { origin, keyFile }
+  if (!response.ok) {
+    return response
+  }
+  const body = (await response
+    .clone()
+    .json()
+    .catch(() => null)) as { cellUrl?: unknown } | null
+  let cellOrigin: string | null = null
+  try {
+    cellOrigin = typeof body?.cellUrl === 'string' ? new URL(body.cellUrl).origin : null
+  } catch {
+    cellOrigin = null
+  }
+  if (cellOrigin !== origin) {
+    // The control socket would follow cellUrl outside fetch; never let it leave the relay's origin.
+    report('cell_origin_mismatch')
+    return new Response(null, { status: 502 })
+  }
+  report(null)
+  return response
 }
 
 /**
  * Upstream's relay service pointed at the owner's relay: no Orca account, the host JWT is signed
- * here, and every relay HTTP call is confined to that one origin.
+ * here, and every relay HTTP call is confined to that one origin by the network policy.
  */
 export function zotzOwnRelayServiceOptions(
-  userDataPath: string,
-  env: NodeJS.ProcessEnv = process.env
-): ZotzOwnRelayServiceOptions | null {
-  const config = readZotzOwnRelayConfig(userDataPath, env)
-  if (!config) {
-    return null
-  }
-  const key = loadOrCreateZotzOwnRelayHostKey(config.keyFile)
-  const identity = {
-    userId: `zotz-${key.kid.slice(0, 16)}`,
-    profileId: 'zotz-own-relay',
-    organizationId: ''
-  }
+  origin: string,
+  key: ZotzOwnRelayHostKey,
+  report: ZotzOwnRelayReport
+): ZotzOwnRelayServiceOptions {
   // Answered in-process by the fetch below; nothing is served there.
-  const tokenEndpoint = `${config.origin}/__zotz/host-token`
-  const unused = `${config.origin}/__zotz/no-account`
+  const tokenEndpoint = `${origin}/__zotz/host-token`
+  const unused = `${origin}/__zotz/no-account`
   const authConfig: OrcaCloudAuthConfig = {
-    apiBaseUrl: config.origin,
+    apiBaseUrl: origin,
     authorizeEndpoint: unused,
     sessionEndpoint: unused,
     refreshEndpoint: unused,
@@ -62,7 +68,7 @@ export function zotzOwnRelayServiceOptions(
     logoutEndpoint: unused,
     relayTokenEndpoint: tokenEndpoint,
     connectorTokenEndpoint: unused,
-    relayDirectorUrl: config.origin,
+    relayDirectorUrl: origin,
     clientId: 'zotz-own-relay',
     scope: ''
   }
@@ -76,23 +82,35 @@ export function zotzOwnRelayServiceOptions(
       return Response.json(
         mintZotzOwnRelayHostJwt({
           key,
-          userId: identity.userId,
-          profileId: identity.profileId,
+          userId: IDENTITY.userId,
+          profileId: IDENTITY.profileId,
           relayHostId: body.relayHostId,
           now: Date.now(),
           ttlMs: HOST_JWT_TTL_MS
         })
       )
     }
-    if (url.origin !== config.origin) {
+    if (!isZotzOwnRelayRequestAllowed(url)) {
       throw new Error('zotz_own_relay_origin_refused')
     }
-    return await globalThis.fetch(input, init)
+    let response: Response
+    try {
+      response = await globalThis.fetch(input, init)
+    } catch (error) {
+      report('unreachable')
+      throw error
+    }
+    return url.pathname === '/v1/assign'
+      ? await checkAssignment(response, origin, report)
+      : response
   }
-  console.info(`[zotz] Mobile relay uses the own relay at ${config.origin}`)
   return {
     authConfig,
-    readContext: async () => ({ identity, accessToken: 'zotz-own-relay', relayEntitled: true }),
+    readContext: async () => ({
+      identity: IDENTITY,
+      accessToken: 'zotz-own-relay',
+      relayEntitled: true
+    }),
     fetch
   }
 }

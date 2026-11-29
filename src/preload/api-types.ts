@@ -13,6 +13,7 @@ import type { AgentAwakeApi, AgentStatusApi } from './api/agent-status/agent-sta
 import type { ZotzNodeApi } from './api/zotz/zotz-node-api'
 import type { ZotzAgentQueueApi } from './api/zotz/zotz-agent-queue-api'
 import type { ZotzSystemMonitorApi } from './api/zotz/zotz-system-monitor-api'
+import type { ZotzMobileRelayApi } from './api/zotz/zotz-mobile-relay-api'
 import type { ZotzTaskConnectorsApi } from './api/zotz/zotz-task-connectors-api'
 import type {
   ClaudeUsageApi,
@@ -131,6 +132,7 @@ export type PreloadApi = {
   zotzAgentQueue: ZotzAgentQueueApi
   zotzSystemMonitor: ZotzSystemMonitorApi
   zotzTaskConnectors: ZotzTaskConnectorsApi
+  zotzMobileRelay: ZotzMobileRelayApi
   localhostWorktreeLabels: LocalhostWorktreeLabelsApi
   keybindings: KeybindingsApi
   codexAccounts: CodexAccountsApi

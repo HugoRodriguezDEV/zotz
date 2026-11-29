@@ -29,6 +29,11 @@ export class ZotzTaskSecretFile {
     return next
   }
 
+  /** Whether a sealed entry exists, readable or not. */
+  async has(id: string): Promise<boolean> {
+    return typeof (await readJsonRecord(this.path))[id] === 'string'
+  }
+
   async read(id: string): Promise<string | null> {
     const sealed = (await readJsonRecord(this.path))[id]
     if (typeof sealed !== 'string' || !hasSecretStore()) {
