@@ -377,7 +377,7 @@ Spec: [`SPEC-relay-propio.md`](./specs/SPEC-relay-propio.md). La app del teléfo
 - [x] 1. Worker `zotz-mobile-relay` (celda de `relay-edge` + mini-director).
 - [x] 2. Modo "relay propio" en Zotz (llave local, JWT local, política de red, ajustes y QR).
 - [x] 3. Guía ([`RELAY-MOVIL.md`](./guias/RELAY-MOVIL.md)) y bitácora.
-- [ ] Dominio propio (`relay.` del `.tech`, §6 del spec): cambiar la URL y volver a escanear.
+- [ ] Dominio propio (§6 del spec; candidato `zotzide.dev`): cambiar la URL y volver a escanear.
 
 ---
 

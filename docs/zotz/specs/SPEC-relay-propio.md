@@ -72,7 +72,7 @@ Las fases 1 a 3 van en un solo PR, como pide Hugo.
 
 ## 6. Decisiones (Hugo, 2026-11-29)
 
-- **Dominio:** un `.tech` que Hostinger regala el primer año, el mismo de la landing (por ejemplo `zotz.tech`: el sitio en la raíz, el relay móvil en `relay.` y el del tablero en `hooks.`). Sus DNS pasan a Cloudflare (plan gratis) para poner los Workers como dominios propios. Mientras llega, la fase 0 corre en `workers.dev`; cambiar de URL solo pide volver a escanear el QR en el teléfono. Ojo: la renovación de `.tech` después del primer año es cara; revisar el precio antes de canjearlo.
+- **Dominio:** por ahora `workers.dev` (gratis). El `.tech` que regala Hostinger se descartó: renueva en ~1,300 MXN al año. Candidato: `zotzide.dev` (~8 USD el primer año, ~12 USD la renovación), de preferencia comprado en Cloudflare para que los DNS queden ahí: el sitio en la raíz, el relay móvil en `relay.` y el del tablero en `hooks.`. Cambiar de URL solo pide volver a escanear el QR en el teléfono.
 - **Solo la Mac es host del relay.** Los servidores propios (la MSI) siguen por Tailscale y el teléfono los ve **a través de la Mac**, como ya hace upstream (`src/main/runtime/mobile-desktop-relay/mobile-desktop-relay.ts`: un socket por teléfono y servidor configurado). La MSI no lleva llave ni se vincula al teléfono.
 - **Para qué es el teléfono:** lo mismo que en Orca: ver conversaciones y mandar un fix o una tarea rápida mientras la Mac está prendida.
 
