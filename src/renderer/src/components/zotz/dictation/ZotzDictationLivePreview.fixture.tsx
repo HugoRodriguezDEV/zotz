@@ -103,6 +103,14 @@ function EmptyComposerField(): React.JSX.Element {
   )
 }
 
+const LONG_PHRASE =
+  'quiero que el monitor muestre la memoria y el procesador en la barra de estado, que me avise a tiempo cuando algo se dispare y que guarde el historial de la última hora para revisarlo después con calma'
+
+const livePhrase = (tentative: string) => ({
+  ...LIVE,
+  liveText: { ...LIVE.liveText, tentative }
+})
+
 const COMPOSER_DRAFT =
   'Revisa el tablero de despliegues y dime qué falló anoche.\nDespués abre un issue con los pasos para reproducirlo.\n'
 
@@ -155,6 +163,13 @@ export const emptyComposer = defineFixture({
 
 export const composerWithText = defineFixture({
   width: 520,
-  store: LIVE,
+  store: livePhrase(LONG_PHRASE),
+  render: () => <ComposerWithTextField />
+})
+
+// Past the composer's eight-line max: the preview scrolls inside the field like typed text.
+export const composerOverflow = defineFixture({
+  width: 520,
+  store: livePhrase(`${LONG_PHRASE}, ${LONG_PHRASE}`),
   render: () => <ComposerWithTextField />
 })
