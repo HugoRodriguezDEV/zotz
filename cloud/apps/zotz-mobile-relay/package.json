@@ -7,7 +7,8 @@
     "dev": "wrangler dev --port 8788 --ip 127.0.0.1",
     "deploy": "wrangler deploy",
     "typecheck": "tsc --noEmit",
-    "test": "vitest run"
+    "test": "vitest run",
+    "test:e2e": "tsx test/e2e.ts"
   },
   "dependencies": {
     "jose": "6.2.16",

@@ -15,5 +15,7 @@
       "@orca-cloud/postgres-schema": ["../../packages/postgres-schema/src/index.ts"]
     }
   },
-  "include": ["src", "test"]
+  "include": ["src", "test"],
+  // Run by tsx, not typechecked: it pulls the desktop control client in through relay-edge's harness.
+  "exclude": ["test/e2e.ts"]
 }
