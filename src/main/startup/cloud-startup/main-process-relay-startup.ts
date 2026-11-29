@@ -5,6 +5,7 @@ import { getProfileUserDataPath } from '../../orca-profiles/profile-storage-path
 import type { OrcaRuntimeRpcServer } from '../../runtime/rpc/server/runtime-rpc'
 import { DesktopRelayService } from '../../runtime/mobile-cloud-relay/desktop-relay-service'
 import { createDesktopRelayServiceInstaller } from '../../runtime/mobile-cloud-relay/desktop-relay-service-installer'
+import { zotzOwnRelayServiceOptions } from '../../zotz/mobile-relay/zotz-own-relay-service'
 import { publishDesktopRelayStatus } from './main-process-relay-status'
 import { mainProcessState as state } from '../main-process-state'
 
@@ -15,10 +16,16 @@ export function startDesktopRelayService(runtimeRpc: OrcaRuntimeRpcServer): void
     whenNetworkReady: state.initialProxyApplicationReady,
     isFenced: () => state.isQuitting,
     create: () => {
+      const ownRelay = zotzOwnRelayServiceOptions(getProfileUserDataPath())
       const cloudAuth = getOrcaCloudAuthConfig()
-      return cloudAuth.configured && isZotzCloudFeatureAllowed('relay')
+      const auth =
+        ownRelay ??
+        (cloudAuth.configured && isZotzCloudFeatureAllowed('relay')
+          ? { authConfig: cloudAuth.config }
+          : null)
+      return auth
         ? new DesktopRelayService({
-            authConfig: cloudAuth.config,
+            ...auth,
             userDataPath: getProfileUserDataPath(),
             appVersion: app.getVersion(),
             runtimeRpc,
