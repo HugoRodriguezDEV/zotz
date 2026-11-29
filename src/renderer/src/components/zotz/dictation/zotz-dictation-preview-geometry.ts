@@ -1,4 +1,5 @@
 import type { DictationInsertionTarget } from '../../dictation/dictation-insertion-target'
+import { DICTATION_TEXT_BLOCK_SELECTOR } from '../../../../../shared/speech/dictation/dictation-transcript-spacing'
 
 /** Where live dictation text is drawn: from the caret, wrapping inside the field like typed text. */
 export type ZotzDictationPreviewBox = {
@@ -112,6 +113,33 @@ function lastTextNodeBefore(range: Range): Text | null {
   return node instanceof Text && node.length > 0 ? node : null
 }
 
+function edgeRect(node: Node | null, last: boolean): DOMRect | null {
+  while (node && (last ? node.lastChild : node.firstChild)) {
+    node = last ? node.lastChild : node.firstChild
+  }
+  if (!node) {
+    return null
+  }
+  const range = node.ownerDocument!.createRange()
+  range.selectNode(node)
+  const rects = range.getClientRects()
+  return rects[last ? rects.length - 1 : 0] ?? null
+}
+
+// A caret between elements (an empty line's <br>, after a chip) has no box; the leaf beside it does.
+function caretBesideLeaf(range: Range): { x: number; top: number } | null {
+  const { startContainer, startOffset } = range
+  if (startContainer.nodeType === Node.TEXT_NODE) {
+    return null
+  }
+  const next = edgeRect(startContainer.childNodes[startOffset] ?? null, false)
+  if (next) {
+    return { x: next.left, top: next.top }
+  }
+  const previous = edgeRect(startContainer.childNodes[startOffset - 1] ?? null, true)
+  return previous ? { x: previous.right, top: previous.top } : null
+}
+
 function editableCaret(root: HTMLElement): ZotzDictationPreviewBox | null {
   const selection = root.ownerDocument.getSelection()
   const editor = root.matches('[contenteditable="true"]')
@@ -148,9 +176,22 @@ function editableCaret(root: HTMLElement): ZotzDictationPreviewBox | null {
       ? range.startContainer
       : range.startContainer.parentElement
   const font = fontOf(getComputedStyle(caretElement ?? host))
+  // Spaced like the insertion: a new line's start has nothing before it.
+  const block = caretElement?.closest(DICTATION_TEXT_BLOCK_SELECTOR)
   const before = range.cloneRange()
-  before.setStart(host, 0)
+  before.setStart(block && host.contains(block) ? block : host, 0)
   const precedingText = before.toString()
+  const beside = caret ? null : caretBesideLeaf(range)
+  if (beside) {
+    return {
+      left: column.left,
+      width: column.width,
+      top: beside.top,
+      indent: Math.max(0, beside.x - column.left),
+      ...font,
+      needsSpace: endsWithText(precedingText)
+    }
+  }
   if (!caret) {
     const hostRect = host.getBoundingClientRect()
     return {
