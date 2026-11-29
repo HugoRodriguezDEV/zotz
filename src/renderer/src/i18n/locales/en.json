@@ -25941,6 +25941,8 @@
       "home": "Home",
       "create": "Create",
       "folders": "Folders",
+      "servers": "Servers",
+      "nothingHere": "No projects on this computer.",
       "empty": "Add a project from GitHub or a local folder to start.",
       "newConversationIn": "New conversation in {{project}}",
       "settingLabel": "Simple sidebar",
@@ -26547,8 +26549,8 @@
     },
     "hostColor": {
       "runsOn": "Runs on {{host}}",
-      "groupSettingLabel": "Group remote conversations by machine",
-      "groupSettingDescription": "In the simple sidebar, each other machine's conversations go in their own list, with its name and color, below this computer's."
+      "groupSettingLabel": "Put other machines under Servers",
+      "groupSettingDescription": "In the simple sidebar, each other machine gets its own block under Servers, with its name, color and projects. Turn it off to mix its conversations into this computer's projects, each with a machine chip."
     },
     "dictation": {
       "languageUpgrade": "Dictation now uses {{model}}, which understands every language you speak."

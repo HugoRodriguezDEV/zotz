@@ -14,6 +14,15 @@ const ZOTZ_PIXEL_ICONS = {
     'oooooooooo'
   ],
   group: ['ooooo.ooooo', 'o...o.o...o', 'o.o.o.o.o.o', 'o...o.o...o', 'ooooo.ooooo', '..o.....o..'],
+  server: [
+    'oooooooooo',
+    'o........o',
+    'o.oo.....o',
+    'oooooooooo',
+    'o........o',
+    'o.oo.....o',
+    'oooooooooo'
+  ],
   plus: ['..o..', '..o..', 'ooooo', '..o..', '..o..'],
   more: ['o.o.o'],
   newFolder: [
