@@ -37,8 +37,8 @@ Lo que falta:
 ### 3.1 Cloudflare: un Worker `zotz-mobile-relay`
 
 - Nueva app `cloud/apps/zotz-mobile-relay` que **importa sin cambios** las clases y rutas de `relay-edge` (backend `object`) y le agrega un **mini-director**: `POST /v1/assign` y `POST /v1/resolve` para un solo usuario. El director firma la asignación con `ADMIN_SIGNING_KEY` y se la entrega al Durable Object del host en el mismo Worker. Así `relay-edge` queda idéntico a upstream y los syncs con Orca no chocan.
-- El director y la celda viven en el mismo origen (`https://zotz-mobile-relay.<subdominio>.workers.dev`, o un dominio de Hugo si lo prefiere).
-- **Quién puede entrar:** solo JWT firmados por llaves que estén en `RELAY_JWKS` (las de las Macs de Hugo). Cualquier otro host recibe 401.
+- El director y la celda viven en el mismo origen: `relay.<dominio de Hugo>` (§6), o `https://zotz-mobile-relay.<subdominio>.workers.dev` mientras tanto.
+- **Quién puede entrar:** solo JWT firmados por llaves que estén en `RELAY_JWKS` (la de la Mac de Hugo; otra Mac personal sumaría su llave). Cualquier otro host recibe 401.
 - Secretos con `wrangler secret put`: `ADMIN_SIGNING_KEY` y `RELAY_JWKS`. Lo demás va en `wrangler.jsonc`.
 
 ### 3.2 Zotz: modo "relay propio"
@@ -70,7 +70,8 @@ Las fases 1 a 3 van en un solo PR, como pide Hugo.
 - **Una sola celda:** si el Worker se cae, el teléfono no ve la Mac hasta que vuelva. Para un usuario basta.
 - **Costos:** el plan gratis de Workers y Durable Objects; las conexiones quietas no cuentan por la hibernación. Se mide en la fase 0.
 
-## 6. Decisiones abiertas
+## 6. Decisiones (Hugo, 2026-11-29)
 
-- ¿`workers.dev` o un dominio propio de Hugo?
-- ¿La MSI también se ve desde el teléfono por este relay (otra llave en `RELAY_JWKS`), o el teléfono solo ve la Mac?
+- **Dominio:** un `.tech` que Hostinger regala el primer año, el mismo de la landing (por ejemplo `zotz.tech`: el sitio en la raíz, el relay móvil en `relay.` y el del tablero en `hooks.`). Sus DNS pasan a Cloudflare (plan gratis) para poner los Workers como dominios propios. Mientras llega, la fase 0 corre en `workers.dev`; cambiar de URL solo pide volver a escanear el QR en el teléfono. Ojo: la renovación de `.tech` después del primer año es cara; revisar el precio antes de canjearlo.
+- **Solo la Mac es host del relay.** Los servidores propios (la MSI) siguen por Tailscale y el teléfono los ve **a través de la Mac**, como ya hace upstream (`src/main/runtime/mobile-desktop-relay/mobile-desktop-relay.ts`: un socket por teléfono y servidor configurado). La MSI no lleva llave ni se vincula al teléfono.
+- **Para qué es el teléfono:** lo mismo que en Orca: ver conversaciones y mandar un fix o una tarea rápida mientras la Mac está prendida.
