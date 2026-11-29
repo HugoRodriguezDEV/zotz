@@ -369,6 +369,28 @@ Spec completo: [`SPEC-flows.md`](./specs/SPEC-flows.md). Propuesta del 2026-11-2
 
 ---
 
+## Fase 11 — Relay propio para la app móvil
+
+Spec: [`SPEC-relay-propio.md`](./specs/SPEC-relay-propio.md). La app del teléfono ve la Mac desde cualquier red por un relay en la cuenta de Cloudflare de Hugo, sin `login.onorca.dev` ni `relay.onorca.dev`.
+
+- [ ] 0. Prueba de viabilidad con la app oficial de Orca.
+- [ ] 1. Worker `zotz-mobile-relay` (celda de `relay-edge` + mini-director).
+- [ ] 2. Modo "relay propio" en Zotz (llave local, JWT local, política de red, ajustes y QR).
+- [ ] 3. Guía y bitácora.
+
+---
+
+## Fase 12 — Keys por conversación
+
+Spec: [`SPEC-keys.md`](./specs/SPEC-keys.md). Credenciales guardadas una vez en Zotz y permitidas por conversación con vencimiento.
+
+- [ ] 1. Bóveda cifrada por máquina y CLI `zotz keys` (add, list, remove, login, run) con tachado.
+- [ ] 2. Permisos por conversación: vencimiento, `zotz keys request`, tarjeta en el chat y Chat Settings.
+- [ ] 3. Ajustes → Keys y uso entre máquinas pareadas.
+- [ ] 4. Guía y bitácora.
+
+---
+
 ## Decisiones abiertas (las resuelve Hugo)
 
 1. **Notificaciones push al celular** (`push.onorca.dev`): las manda la infraestructura de StablyAI. Opciones: (a) dejarlas, que es cómodo pero los avisos pasan por sus servidores; (b) apagarlas y usar un bot propio de Telegram para los avisos (sería una Fase 8).
@@ -379,21 +401,23 @@ Spec completo: [`SPEC-flows.md`](./specs/SPEC-flows.md). Propuesta del 2026-11-2
 
 ## Orden y alcance sugeridos
 
-| Fase                    | Depende de | Tamaño                                 |
-| ----------------------- | ---------- | -------------------------------------- |
-| 0 Setup                 | —          | S                                      |
-| 1 Rebrand + 1b logo     | 0          | M                                      |
-| 1c Nombres internos/CLI | 1, 3b      | M                                      |
-| 2 Telemetría y red      | 0          | M                                      |
-| 3 Updates               | 0          | S                                      |
-| 3b Updates desde Zotz   | 3          | M                                      |
-| 4 Agentes               | 1          | S                                      |
-| 5 Nodo 24/7 Windows     | 1, 3       | L                                      |
-| 6 Tailscale             | 5          | S                                      |
-| 7 Seguridad             | 5          | S (en su mayoría docs y configuración) |
-| 8 Gobernador de memoria | 4, 5       | L                                      |
-| 9 Tablero de tareas     | 8          | L                                      |
-| 10 Flows                | 8, 9       | XL                                     |
+| Fase                     | Depende de | Tamaño                                 |
+| ------------------------ | ---------- | -------------------------------------- |
+| 0 Setup                  | —          | S                                      |
+| 1 Rebrand + 1b logo      | 0          | M                                      |
+| 1c Nombres internos/CLI  | 1, 3b      | M                                      |
+| 2 Telemetría y red       | 0          | M                                      |
+| 3 Updates                | 0          | S                                      |
+| 3b Updates desde Zotz    | 3          | M                                      |
+| 4 Agentes                | 1          | S                                      |
+| 5 Nodo 24/7 Windows      | 1, 3       | L                                      |
+| 6 Tailscale              | 5          | S                                      |
+| 7 Seguridad              | 5          | S (en su mayoría docs y configuración) |
+| 8 Gobernador de memoria  | 4, 5       | L                                      |
+| 9 Tablero de tareas      | 8          | L                                      |
+| 10 Flows                 | 8, 9       | XL                                     |
+| 11 Relay propio móvil    | 2, 6       | L                                      |
+| 12 Keys por conversación | 4, 6       | L                                      |
 
 Las fases 1, 2 y 3 se pueden trabajar en paralelo en worktrees separados.
 
