@@ -37,6 +37,22 @@ export function _setZotzCloudFeaturesOpenForTests(open: boolean): void {
   globalThis.zotzCloudFeaturesOpenForTests = open
 }
 
+// Settings → Mobile → Own relay: the one origin the mobile relay may reach. 'relay' (Orca's) and
+// 'login' stay closed either way; null closes this too.
+let zotzOwnRelayOrigin: string | null = null
+
+export function setZotzOwnRelayOrigin(origin: string | null): void {
+  zotzOwnRelayOrigin = origin
+}
+
+export function isZotzOwnRelayRequestAllowed(url: URL): boolean {
+  return (
+    zotzOwnRelayOrigin !== null &&
+    url.origin === zotzOwnRelayOrigin &&
+    !isZotzOrcaCloudHost(url.hostname)
+  )
+}
+
 // Orca/StablyAI service domains (and their subdomains).
 const ZOTZ_ORCA_CLOUD_DOMAINS = ['orca.dev', 'onorca.dev', 'stably.ai', 'stablyai.com']
 

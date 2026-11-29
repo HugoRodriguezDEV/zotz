@@ -68,10 +68,10 @@ export function ZotzMachineModeSection({
         }
       />
       <SettingsSwitchRow
-        label={t('zotz.hostColor.groupSettingLabel', 'Group remote conversations by machine')}
+        label={t('zotz.hostColor.groupSettingLabel', 'Put other machines under Servers')}
         description={t(
           'zotz.hostColor.groupSettingDescription',
-          "In the simple sidebar, each other machine's conversations go in their own list, with its name and color, below this computer's."
+          "In the simple sidebar, each other machine gets its own block under Servers, with its name, color and projects. Turn it off to mix its conversations into this computer's projects, each with a machine chip."
         )}
         checked={groupByMachine}
         onChange={() => void updateSettings({ zotzGroupRemoteByMachine: !groupByMachine })}

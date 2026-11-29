@@ -1,0 +1,40 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  // Zotz's own mobile relay: relay-edge's cell (object backend, unchanged) plus a one-user director
+  // (src/director.ts). Secrets go in with `wrangler secret put` from stdin, never in this file:
+  //   ADMIN_SIGNING_KEY  director -> edge admin key (>= 32 chars)
+  //   RELAY_JWKS         public JWKS of the desktops allowed to host ({"keys":[...]})
+  "name": "zotz-mobile-relay",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-11-01",
+  "compatibility_flags": ["nodejs_compat"],
+  // Same aliases as relay-edge: its sources import the contract package by name.
+  "alias": {
+    "@orca-cloud/relay-contract": "../../packages/relay-contract/src/index.ts",
+    "@orca-cloud/relay-contract/persistence-invariants": "../../packages/relay-contract/src/persistence-invariants.ts",
+    "@orca-cloud/relay-contract/protocol-limits": "../../packages/relay-contract/src/protocol-limits.ts"
+  },
+  "workers_dev": true,
+  "preview_urls": false,
+  "durable_objects": {
+    "bindings": [
+      { "name": "HOST_RELAY", "class_name": "HostRelay" },
+      { "name": "SPLICE_RELAY", "class_name": "SpliceRelay" }
+    ]
+  },
+  "migrations": [
+    { "tag": "v1", "new_sqlite_classes": ["HostRelay"] },
+    { "tag": "v2", "new_sqlite_classes": ["SpliceRelay"] }
+  ],
+  "ratelimits": [{ "name": "PREAUTH_LIMITER", "namespace_id": "7101", "simple": { "limit": 60, "period": 60 } }],
+  "vars": {
+    "EDGE_BACKEND": "object",
+    "EDGE_CELL_ID": "edge",
+    "ADMIN_ISSUER": "zotz-mobile-relay-director",
+    "ADMIN_REQUIRE_JTI": "1",
+    "RELAY_JWT_AUDIENCE": "orca-relay",
+    "PING_INTERVAL_MS": "30000",
+    "SILENCE_TIMEOUT_MS": "75000",
+    "ORPHAN_GRACE_MS": "30000"
+  }
+}

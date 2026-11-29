@@ -9,7 +9,7 @@ import type {
 } from '../../../shared/remote-runtime/relay/mobile-relay-credential-contract'
 import type { RelayHostCloseReason } from '../../../shared/remote-runtime/relay/relay-host-close-reason'
 import { readRelayAuthContext } from './authentication/relay-auth-context'
-import { relayIdentityKey } from './authentication/relay-auth-identity'
+import { relayIdentityKey, type RelayAuthContext } from './authentication/relay-auth-identity'
 import { RelayAuthCoordinator } from './authentication/relay-auth-coordinator'
 import { RelayUnavailableError } from './authentication/relay-readiness'
 import { RelaySessionBroker } from './session-lifecycle/relay-session-broker'
@@ -31,6 +31,9 @@ type DesktopRelayServiceOptions = {
   appVersion: string
   runtimeRpc: OrcaRuntimeRpcServer
   onStatus: MobileRelayStatusPublisher
+  // Zotz own relay (src/main/zotz/mobile-relay): local host JWT instead of an Orca account.
+  readContext?: () => Promise<RelayAuthContext | null>
+  fetch?: typeof globalThis.fetch
 }
 
 // Revive dead brokers lacking retry timers (sleep/token expiry) without requiring user Retry.
@@ -63,7 +66,9 @@ export class DesktopRelayService {
     })
     const regionPreference = createRelayRegionPreferenceReader(options)
     this.coordinator = new RelayAuthCoordinator({
-      readContext: () => readRelayAuthContext(options.authConfig, options.userDataPath),
+      readContext:
+        options.readContext ??
+        (() => readRelayAuthContext(options.authConfig, options.userDataPath)),
       hasDemand: ({ identity }) => this.demandLedger.hasDemand(relayIdentityKey(identity)),
       openBroker: async ({ context, isCurrent, refreshAccessToken }) => {
         const broker = await RelaySessionBroker.connect({
@@ -80,7 +85,8 @@ export class DesktopRelayService {
           resolvePreferredRegion: regionPreference.resolvePreferredRegion,
           measureRegionDecision: regionPreference.measureRegionDecision,
           onAssignedCellActive: regionPreference.noteAssignedCell,
-          onStatus: options.onStatus
+          onStatus: options.onStatus,
+          fetch: options.fetch
         })
         void this.flushRevokeOutbox(broker)
         return broker

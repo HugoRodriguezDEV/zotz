@@ -255,6 +255,11 @@ export const HANDLER_GROUPS: readonly HandlerGroup[] = [
     load: async () => (await import('../zotz/zotz-agents.js')).ZOTZ_AGENTS_HANDLERS
   },
   {
+    name: 'zotz-mobile-relay',
+    keys: ['mobile-relay jwks'],
+    load: async () => (await import('../zotz/zotz-mobile-relay.js')).ZOTZ_MOBILE_RELAY_HANDLERS
+  },
+  {
     name: 'speech',
     keys: ['speech openai-key status', 'speech openai-key set', 'speech openai-key clear'],
     load: async () => (await import('../speech/speech.js')).SPEECH_HANDLERS

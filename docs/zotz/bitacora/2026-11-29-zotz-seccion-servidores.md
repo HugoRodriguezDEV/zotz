@@ -1,0 +1,13 @@
+# Sección Servidores en la barra lateral (`zotz-seccion-servidores`)
+
+2026-11-29
+
+- **Problema:** con un proyecto en varias máquinas, las conversaciones de la máquina remota (p. ej. "MSI Server") salían dentro del proyecto como subgrupo con línea de color y sangría (`ZotzMachineSubgroups`, PR #45). Se leía como si fueran hijas de la conversación local, igual que el anidado de hijas y sesiones flash.
+- **Ahora:** la barra lateral simple tiene tres secciones: Grupos, Proyectos y **Servidores**. Cada máquina remota (las que tienen color: no esta, no WSL, no el servidor al que está pareado un cliente web) es un bloque con ícono de servidor en pixel, su nombre y su punto de color. Debajo van sus copias de cada proyecto, con el encabezado de proyecto en versión compacta (`ProjectHeader underMachine`: sin chip de host porque el bloque ya nombra la máquina, y "+" fija esa máquina), y al final sus carpetas sueltas bajo "Carpetas".
+- Proyectos queda solo con lo de esta computadora (y WSL con su chip). Un proyecto que solo vive en un servidor se va completo a su bloque. Si no queda nada local, Proyectos dice "No hay proyectos en esta computadora."
+- Las filas son las mismas de siempre (menú, arrastre a grupos y de vuelta al proyecto, hijas anidadas, sesiones flash, PR, nombres cortos). El anidado se calcula antes de separar por máquina y una hija siempre está en la máquina de su padre, así que nunca se parte.
+- Una máquina remota sin proyectos ni carpetas abiertas no sale (su color sale de lo que tiene, así que no hay bloque vacío que mostrar).
+- **Ajuste:** `zotzGroupRemoteByMachine` sigue siendo "separar otras máquinas". Encendido → sección Servidores; apagado → la lista mezclada con chips de antes. Texto nuevo: "Separar otras máquinas en Servidores" (en + es).
+- Código: `zotz-machine-sections.ts` (`splitZotzSectionsByMachine`, reemplaza `zotz-host-subgroups.ts`) y `ZotzMachineSections.tsx` (reemplaza `ZotzMachineSubgroups.tsx`). Ícono `server` nuevo en `ZotzPixelIcon`. Los targets de los tours (`zotz-project-new-conversation`, `zotz-conversation-row`) siguen en cada encabezado y fila.
+- **Sorpresa en el fixture:** una hija creada por CLI dispara la colocación automática en grupos, que escribe ajustes por el fallback web y borra el `zotzGroupRemoteByMachine: false` del fixture. El fixture apagado la marca como ya colocada.
+- Verificado: `pnpm tc:web`, oxlint/oxfmt, tests de la barra lateral (nuevo `zotz-machine-sections.test.ts`), fixtures `ZotzProjectSidebarMachines` (`projectByMachine`, `projectByMachineOff`, `projectAcrossMachines`, `remoteProjects`) y `ZotzProjectSidebar` en claro y oscuro. Capturas en `capturas/seccion-servidores/`. **Sin probar** en la app con un servidor real pareado.

@@ -25941,6 +25941,8 @@
       "home": "Home",
       "create": "Create",
       "folders": "Folders",
+      "servers": "Servers",
+      "nothingHere": "No projects on this computer.",
       "empty": "Add a project from GitHub or a local folder to start.",
       "newConversationIn": "New conversation in {{project}}",
       "settingLabel": "Simple sidebar",
@@ -26547,8 +26549,8 @@
     },
     "hostColor": {
       "runsOn": "Runs on {{host}}",
-      "groupSettingLabel": "Group remote conversations by machine",
-      "groupSettingDescription": "In the simple sidebar, each other machine's conversations go in their own list, with its name and color, below this computer's."
+      "groupSettingLabel": "Put other machines under Servers",
+      "groupSettingDescription": "In the simple sidebar, each other machine gets its own block under Servers, with its name, color and projects. Turn it off to mix its conversations into this computer's projects, each with a machine chip."
     },
     "dictation": {
       "languageUpgrade": "Dictation now uses {{model}}, which understands every language you speak."
@@ -26978,6 +26980,32 @@
     "flashSessions": {
       "more": "+{{count}} more",
       "less": "Show fewer"
+    },
+    "mobileRelay": {
+      "connect": "Connect",
+      "copyJwks": "Copy JWKS",
+      "description": "Reach this computer from your phone on any network through your own Cloudflare Worker, without an Orca account. Off by default.",
+      "disconnect": "Disconnect",
+      "errorBadUrl": "Use the https:// address of your Worker.",
+      "errorCellOrigin": "The relay pointed to another address, so Zotz refused it.",
+      "errorKeyRefused": "The relay refused this computer's key. Put its JWKS in the Worker's RELAY_JWKS secret.",
+      "errorNoEncryption": "This system can't encrypt the relay key, so the relay stays off.",
+      "errorNotRelay": "That address doesn't answer like a Zotz relay.",
+      "errorUnreachable": "Couldn't reach the relay.",
+      "jwksCopied": "JWKS copied",
+      "jwksHint": "This computer's public key goes in the Worker's RELAY_JWKS secret. The private key stays in the system keychain.",
+      "pathDescription": "Phone can be on cellular or any Wi‑Fi, through your relay. No account needed.",
+      "remove": "Remove relay",
+      "statusConnecting": "Connecting…",
+      "statusOff": "Off",
+      "statusOffline": "Not connected",
+      "statusReconnecting": "Reconnecting…",
+      "statusRegistered": "Registered",
+      "statusStandby": "Ready. Connects when a phone needs it.",
+      "statusStarting": "Starting…",
+      "title": "Own relay",
+      "urlLabel": "Relay URL",
+      "urlPlaceholder": "https://zotz-mobile-relay.<account>.workers.dev"
     }
   }
 }
