@@ -75,3 +75,16 @@ Las fases 1 a 3 van en un solo PR, como pide Hugo.
 - **Dominio:** un `.tech` que Hostinger regala el primer año, el mismo de la landing (por ejemplo `zotz.tech`: el sitio en la raíz, el relay móvil en `relay.` y el del tablero en `hooks.`). Sus DNS pasan a Cloudflare (plan gratis) para poner los Workers como dominios propios. Mientras llega, la fase 0 corre en `workers.dev`; cambiar de URL solo pide volver a escanear el QR en el teléfono. Ojo: la renovación de `.tech` después del primer año es cara; revisar el precio antes de canjearlo.
 - **Solo la Mac es host del relay.** Los servidores propios (la MSI) siguen por Tailscale y el teléfono los ve **a través de la Mac**, como ya hace upstream (`src/main/runtime/mobile-desktop-relay/mobile-desktop-relay.ts`: un socket por teléfono y servidor configurado). La MSI no lleva llave ni se vincula al teléfono.
 - **Para qué es el teléfono:** lo mismo que en Orca: ver conversaciones y mandar un fix o una tarea rápida mientras la Mac está prendida.
+
+## 7. Cómo quedó (fases 0 a 3, 2026-11-29)
+
+Guía de uso: [`RELAY-MOVIL.md`](../guias/RELAY-MOVIL.md). Diferencias con §3:
+
+- **Política de red:** `isZotzCloudFeatureAllowed('relay')` **no** se abre. El relay de Orca y `login` siguen cerrados siempre; el relay propio pasa por otra compuerta, `isZotzOwnRelayRequestAllowed`, que solo deja pasar el origen configurado (nunca un host de Orca). Apagar el ajuste la cierra.
+- **Enganches:** solo `main-process-relay-startup.ts` (arma y rearma el servicio de upstream cuando cambia el ajuste) y dos opciones en `desktop-relay-service.ts` (`readContext`, `fetch`). `relay-session-broker.ts` no se tocó.
+- **Identidad fija:** el JWT de la Mac lleva `sub: "zotz"`. Así, rotar la llave no cambia la cuenta del host en el Worker. La de la fase 0 (`zotz-<kid>`) sí cambió una vez: el teléfono vinculado en la fase 0 tiene que volver a escanear.
+- **Conectar prueba la llave:** `/health` y un `POST /v1/assign` con JWT válido y cuerpo vacío. El director revisa el token antes que el cuerpo, así que 400 = llave aceptada y 401 = falta en `RELAY_JWKS`, sin asignar nada.
+- **cellUrl:** si `/v1/assign` devuelve una celda de otro origen, Zotz la rechaza (el socket de control no pasa por `fetch`).
+- **Selector del QR:** con el relay propio encendido, la opción "Orca Relay" se llama "Relay propio" y no pide iniciar sesión.
+- **Worker:** sin cambios de código desde la fase 0. `pnpm test:e2e` lo prueba contra los objetos reales (workerd local o el desplegado): host desconocido rechazado, `/v1/resolve` con un resume token real y reconexión tras reiniciar el escritorio sin volver a vincular.
+- **Sondeo de regiones:** upstream pide `/v1/regions`, recibe 404 y sigue sin región. Inofensivo; no se agregó la ruta.

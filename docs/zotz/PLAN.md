@@ -373,10 +373,11 @@ Spec completo: [`SPEC-flows.md`](./specs/SPEC-flows.md). Propuesta del 2026-11-2
 
 Spec: [`SPEC-relay-propio.md`](./specs/SPEC-relay-propio.md). La app del teléfono ve la Mac desde cualquier red por un relay en la cuenta de Cloudflare de Hugo, sin `login.onorca.dev` ni `relay.onorca.dev`.
 
-- [ ] 0. Prueba de viabilidad con la app oficial de Orca.
-- [ ] 1. Worker `zotz-mobile-relay` (celda de `relay-edge` + mini-director).
-- [ ] 2. Modo "relay propio" en Zotz (llave local, JWT local, política de red, ajustes y QR).
-- [ ] 3. Guía y bitácora.
+- [x] 0. Prueba de viabilidad con la app oficial de Orca.
+- [x] 1. Worker `zotz-mobile-relay` (celda de `relay-edge` + mini-director).
+- [x] 2. Modo "relay propio" en Zotz (llave local, JWT local, política de red, ajustes y QR).
+- [x] 3. Guía ([`RELAY-MOVIL.md`](./guias/RELAY-MOVIL.md)) y bitácora.
+- [ ] Dominio propio (`relay.` del `.tech`, §6 del spec): cambiar la URL y volver a escanear.
 
 ---
 
