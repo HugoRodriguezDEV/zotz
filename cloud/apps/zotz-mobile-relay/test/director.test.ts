@@ -34,8 +34,8 @@ async function hostJwt(key: CryptoKey, relayHostId = HOST): Promise<string> {
 }
 
 // Stands in for relay-edge's handler: the real admin verifier, then scripted answers.
-function fakeEdge(answers: Array<{ status: number; body: unknown }>) {
-  const calls: Array<{ op: AdminOp; body: unknown }> = []
+function fakeEdge(answers: { status: number; body: unknown }[]) {
+  const calls: { op: AdminOp; body: unknown }[] = []
   const edge = async (request: Request) => {
     const op = new URL(request.url).pathname.split('/').pop() as AdminOp
     const verified = await verifyAdminRequest(env, request, op)
