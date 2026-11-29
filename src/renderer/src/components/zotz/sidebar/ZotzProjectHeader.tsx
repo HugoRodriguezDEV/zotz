@@ -2,6 +2,7 @@ import React, { useCallback } from 'react'
 import { useAppStore } from '@/store/index'
 import { useTranslate } from '@/i18n/use-translate'
 import { Button } from '@/components/ui/button'
+import { cn } from '@/lib/class-names'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { RepoIconGlyph } from '@/components/repo/repo-icon'
 import { AddProjectMenu } from '../../sidebar/project-admission/menu/AddProjectMenu'
@@ -45,11 +46,14 @@ export function AddProjectButton(): React.JSX.Element {
 
 export function ProjectHeader({
   repo,
-  multiHost
+  multiHost,
+  underMachine = false
 }: {
   repo: Repo
   /** Copies on several machines: rows name their machine and "+" lets the composer pick one. */
   multiHost: boolean
+  /** Under its machine's header in Servers, which already names the machine. */
+  underMachine?: boolean
 }): React.JSX.Element {
   const t = useTranslate()
   const label = t('zotz.sidebar.newConversationIn', 'New conversation in {{project}}', {
@@ -57,7 +61,7 @@ export function ProjectHeader({
   })
   const hostId = getRepoExecutionHostId(repo)
   const hostLabel = useAppStore((s) =>
-    multiHost || hostId === LOCAL_EXECUTION_HOST_ID
+    multiHost || underMachine || hostId === LOCAL_EXECUTION_HOST_ID
       ? null
       : selectExecutionHostDisplayLabel(s, hostId)
   )
@@ -69,7 +73,12 @@ export function ProjectHeader({
   const icon = repo.repoIcon
   const hasOwnIcon = !!icon && !(icon.type === 'lucide' && icon.name === 'Folder')
   return (
-    <div className="group flex items-start gap-2 px-2 py-1.5 hover:bg-worktree-sidebar-foreground/5">
+    <div
+      className={cn(
+        'group flex items-start gap-2 px-2 hover:bg-worktree-sidebar-foreground/5',
+        underMachine ? 'py-1' : 'py-1.5'
+      )}
+    >
       {hasOwnIcon ? (
         <span className="flex h-6 shrink-0 items-center">
           <RepoIconGlyph repoIcon={repo.repoIcon} className="size-5 shrink-0" />
@@ -81,7 +90,12 @@ export function ProjectHeader({
       )}
       <div className="min-w-0 flex-1">
         <div className="flex h-6 min-w-0 items-center gap-1.5">
-          <span className="min-w-0 truncate font-zotz-display text-[17px] font-extrabold text-worktree-sidebar-foreground leading-6 tracking-normal subpixel-antialiased">
+          <span
+            className={cn(
+              'min-w-0 truncate font-zotz-display font-extrabold text-worktree-sidebar-foreground leading-6 tracking-normal subpixel-antialiased',
+              underMachine ? 'text-sm' : 'text-[17px]'
+            )}
+          >
             {repo.displayName}
           </span>
           {hostLabel && hostColor ? <ZotzHostDot color={hostColor} /> : null}

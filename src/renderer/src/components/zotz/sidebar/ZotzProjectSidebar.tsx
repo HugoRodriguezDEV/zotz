@@ -24,7 +24,8 @@ import {
   summarizeZotzConversationStatus,
   zotzMemberKey,
   type ZotzConversationRow as ConversationRow,
-  type ZotzConversationStatus
+  type ZotzConversationStatus,
+  type ZotzProjectSection
 } from './zotz-project-conversations'
 import { ZotzConversationTree, zotzRowMember } from './ZotzConversationTree'
 import { getProjectIdentityKey } from '../../../../../shared/project/host-setup/project-host-setup-projection'
@@ -38,7 +39,8 @@ import { AddProjectButton, ProjectHeader } from './ZotzProjectHeader'
 import HiddenProjectsSection from '../../sidebar/hidden-projects/HiddenProjectsSection'
 import { ZotzConversationRow } from './ZotzConversationRow'
 import { ZotzFlashSessions } from './ZotzFlashSessions'
-import { ZotzMachineSubgroups } from './ZotzMachineSubgroups'
+import { ZotzMachineSections } from './ZotzMachineSections'
+import { splitZotzSectionsByMachine } from './zotz-machine-sections'
 import { useZotzHostPalette } from '../host-color/use-zotz-host-color'
 import { ZotzArchivedSection } from './ZotzArchivedSection'
 import { ZotzShortNameDialog, type ZotzShortNameRequest } from './ZotzShortNameDialog'
@@ -299,6 +301,32 @@ export default function ZotzProjectSidebar(): React.JSX.Element {
     </React.Fragment>
   )
 
+  // Other machines get a section of their own; off, they mix into each project with a chip.
+  const layout = groupByMachine
+    ? splitZotzSectionsByMachine({
+        sections: nestedSections,
+        folders,
+        isOtherMachine: (hostId) => hostColorOf(hostId) !== null
+      })
+    : { projects: nestedSections, folders, machines: [] }
+  const renderProjectSection = (
+    { key, repo, multiHost, conversations }: ZotzProjectSection,
+    underMachine: boolean
+  ): React.JSX.Element => (
+    <ZotzProjectDropZone key={key} drag={groupsUi.drag} projectKey={key}>
+      <ProjectHeader repo={repo} multiHost={multiHost} underMachine={underMachine} />
+      {conversations.map((row) =>
+        renderProjectTree(
+          row,
+          key,
+          repo,
+          // Grouped by machine, this computer's rows go unlabeled; WSL keeps its chip.
+          multiHost && !(groupByMachine && row.hostId === LOCAL_EXECUTION_HOST_ID)
+        )
+      )}
+    </ZotzProjectDropZone>
+  )
+
   const sectionHeader = (label: string, action: React.ReactNode): React.JSX.Element => (
     <div className="flex items-center justify-between px-2 pt-2 pb-1">
       <span className="font-zotz-display text-sm font-extrabold tracking-[0.02em] text-worktree-sidebar-foreground/75 subpixel-antialiased">
@@ -323,41 +351,27 @@ export default function ZotzProjectSidebar(): React.JSX.Element {
           <p className="px-2 py-4 text-sm text-muted-foreground">
             {t('zotz.sidebar.empty', 'Add a project from GitHub or a local folder to start.')}
           </p>
+        ) : layout.projects.length === 0 && layout.folders.length === 0 ? (
+          <p className="px-2 pb-2 text-xs text-worktree-sidebar-foreground/50">
+            {t('zotz.sidebar.nothingHere', 'No projects on this computer.')}
+          </p>
         ) : null}
-        {nestedSections.map(({ key, repo, multiHost, conversations }) => (
-          <ZotzProjectDropZone key={key} drag={groupsUi.drag} projectKey={key}>
-            <ProjectHeader repo={repo} multiHost={multiHost} />
-            {groupByMachine && multiHost ? (
-              <ZotzMachineSubgroups
-                rows={conversations}
-                colorOf={hostColorOf}
-                // Machines without a color of their own (WSL) keep their chip.
-                render={(row) =>
-                  renderProjectTree(
-                    row,
-                    key,
-                    repo,
-                    row.hostId !== LOCAL_EXECUTION_HOST_ID && hostColorOf(row.hostId) === null
-                  )
-                }
-              />
-            ) : (
-              conversations.map((row) => renderProjectTree(row, key, repo, multiHost))
-            )}
-          </ZotzProjectDropZone>
-        ))}
-        {folders.length > 0 ? (
+        {layout.projects.map((section) => renderProjectSection(section, false))}
+        {layout.folders.length > 0 ? (
           <section className="mb-2">
             <div className="px-2 py-1.5 font-zotz-display text-sm font-extrabold tracking-[0.02em] text-worktree-sidebar-foreground/75 subpixel-antialiased">
               {t('zotz.sidebar.folders', 'Folders')}
             </div>
-            {groupByMachine ? (
-              <ZotzMachineSubgroups rows={folders} colorOf={hostColorOf} render={renderFolder} />
-            ) : (
-              folders.map(renderFolder)
-            )}
+            {layout.folders.map(renderFolder)}
           </section>
         ) : null}
+        <ZotzMachineSections
+          sections={layout.machines}
+          colorOf={hostColorOf}
+          header={sectionHeader}
+          renderProject={(section) => renderProjectSection(section, true)}
+          renderFolder={renderFolder}
+        />
       </div>
       <ZotzArchivedSection />
       <HiddenProjectsSection />
