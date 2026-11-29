@@ -369,6 +369,17 @@ Spec completo: [`SPEC-flows.md`](./specs/SPEC-flows.md). Propuesta del 2026-11-2
 
 ---
 
+## Fase 11 — Relay propio para la app móvil
+
+Spec: [`SPEC-relay-propio.md`](./specs/SPEC-relay-propio.md). La app del teléfono ve la Mac desde cualquier red por un relay en la cuenta de Cloudflare de Hugo, sin `login.onorca.dev` ni `relay.onorca.dev`.
+
+- [ ] 0. Prueba de viabilidad con la app oficial de Orca.
+- [ ] 1. Worker `zotz-mobile-relay` (celda de `relay-edge` + mini-director).
+- [ ] 2. Modo "relay propio" en Zotz (llave local, JWT local, política de red, ajustes y QR).
+- [ ] 3. Guía y bitácora.
+
+---
+
 ## Fase 12 — Keys por conversación
 
 Spec: [`SPEC-keys.md`](./specs/SPEC-keys.md). Credenciales guardadas una vez en Zotz y permitidas por conversación con vencimiento.
@@ -405,6 +416,7 @@ Spec: [`SPEC-keys.md`](./specs/SPEC-keys.md). Credenciales guardadas una vez en 
 | 8 Gobernador de memoria  | 4, 5       | L                                      |
 | 9 Tablero de tareas      | 8          | L                                      |
 | 10 Flows                 | 8, 9       | XL                                     |
+| 11 Relay propio móvil    | 2, 6       | L                                      |
 | 12 Keys por conversación | 4, 6       | L                                      |
 
 Las fases 1, 2 y 3 se pueden trabajar en paralelo en worktrees separados.
