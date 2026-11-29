@@ -44,18 +44,6 @@ function errorText(error: CheckError | ZotzMobileRelayError, t: Translate): stri
   }
 }
 
-// Outside the component: the React Compiler skips components with try/finally.
-async function checkRelay(
-  api: NonNullable<typeof window.api.zotzMobileRelay>,
-  url: string
-): Promise<ZotzMobileRelayCheck> {
-  try {
-    return await api.check(url.trim())
-  } catch {
-    return { ok: false, error: 'unreachable' }
-  }
-}
-
 function statusText(relay: MobileRelayStatusDetail, t: Translate): string {
   switch (relay.status) {
     case 'registered':
@@ -108,13 +96,13 @@ export function ZotzOwnRelaySettingView({
   const connect = async (target: string): Promise<void> => {
     setBusy(true)
     setError(null)
-    const check = await checkRelay(api, target)
+    const check = await api.check(target.trim()).catch(() => null)
     setBusy(false)
-    if (check.ok) {
+    if (check?.ok) {
       onChange({ url: check.url, enabled: true })
       setUrl('')
     } else {
-      setError(errorText(check.error, t))
+      setError(errorText(check?.error ?? 'unreachable', t))
     }
   }
 
