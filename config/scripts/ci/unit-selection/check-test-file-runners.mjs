@@ -55,6 +55,12 @@ const NON_UNIT_TEST_RUNNERS = [
     sources: ['cloud/apps/relay-edge/vitest.config.ts'],
     mirrors: ["include: ['test/**/*.test.ts']"]
   },
+  {
+    name: 'cloud zotz-mobile-relay',
+    include: ['cloud/apps/zotz-mobile-relay/test/**/*.test.ts'],
+    sources: ['cloud/apps/zotz-mobile-relay/vitest.config.ts'],
+    mirrors: ["include: ['test/**/*.test.ts']"]
+  },
   ...[
     'cloud/apps/relay-fence-broker',
     'cloud/apps/relay-ingress',

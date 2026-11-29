@@ -10,6 +10,7 @@ import { useTranslate } from '@/i18n/use-translate'
 import { useAppStore } from '@/store/index'
 import { MobileRelayBetaNotice } from '../../mobile/pairing/MobileRelayBetaNotice'
 import { openAppHttpLink } from '@/lib/browser/navigation/app-http-link-open'
+import { ZotzOwnRelaySetting } from './zotz/ZotzOwnRelaySetting'
 
 const ORCA_IOS_APP_STORE_URL = 'https://apps.apple.com/app/orca-ide/id6766130217'
 const ORCA_ANDROID_APK_URL = 'https://orca.dev/download/android'
@@ -18,6 +19,7 @@ export function MobileSettingsPane(): React.JSX.Element {
   const t = useTranslate()
   const showMobileButton = useAppStore((s) => s.settings?.showMobileButton !== false)
   const updateSettings = useAppStore((s) => s.updateSettings)
+  const zotzMobileRelay = useAppStore((s) => s.settings?.zotzMobileRelay)
 
   return (
     <div className="space-y-8">
@@ -84,6 +86,13 @@ export function MobileSettingsPane(): React.JSX.Element {
             onChange={() => updateSettings({ showMobileButton: !showMobileButton })}
           />
         </SearchableSetting>
+      </SettingsGroup>
+
+      <SettingsGroup>
+        <ZotzOwnRelaySetting
+          value={zotzMobileRelay}
+          onChange={(next) => void updateSettings({ zotzMobileRelay: next })}
+        />
       </SettingsGroup>
 
       <SettingsGroup>

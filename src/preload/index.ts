@@ -41,6 +41,7 @@ import { zotzNodeApi } from './api/zotz/zotz-node-bridge'
 import { zotzAgentQueueApi } from './api/zotz/zotz-agent-queue-bridge'
 import { zotzSystemMonitorApi } from './api/zotz/zotz-system-monitor-bridge'
 import { zotzTaskConnectorsApi } from './api/zotz/zotz-task-connectors-bridge'
+import { zotzMobileRelayApi } from './api/zotz/zotz-mobile-relay-bridge'
 import { localhostWorktreeLabelsApi } from './api/workspaces/localhost-worktree-labels-bridge'
 import { keybindingsApi } from './api/preferences/keybindings-bridge'
 import { codexAccountsApi } from './api/agent-accounts/codex-accounts-bridge'
@@ -154,6 +155,7 @@ const api = {
   zotzAgentQueue: zotzAgentQueueApi,
   zotzSystemMonitor: zotzSystemMonitorApi,
   zotzTaskConnectors: zotzTaskConnectorsApi,
+  zotzMobileRelay: zotzMobileRelayApi,
   localhostWorktreeLabels: localhostWorktreeLabelsApi,
   keybindings: keybindingsApi,
   codexAccounts: codexAccountsApi,

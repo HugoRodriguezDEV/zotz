@@ -25354,6 +25354,32 @@
     "flashSessions": {
       "more": "+{{count}} más",
       "less": "Ver menos"
+    },
+    "mobileRelay": {
+      "connect": "Conectar",
+      "copyJwks": "Copiar JWKS",
+      "description": "Llega a esta computadora desde tu teléfono en cualquier red con tu propio Worker de Cloudflare, sin cuenta de Orca. Apagado por defecto.",
+      "disconnect": "Desconectar",
+      "errorBadUrl": "Usa la dirección https:// de tu Worker.",
+      "errorCellOrigin": "El relay apuntó a otra dirección, así que Zotz lo rechazó.",
+      "errorKeyRefused": "El relay rechazó la llave de esta computadora. Pon su JWKS en el secreto RELAY_JWKS del Worker.",
+      "errorNoEncryption": "Este sistema no puede cifrar la llave del relay, así que el relay sigue apagado.",
+      "errorNotRelay": "Esa dirección no responde como un relay de Zotz.",
+      "errorUnreachable": "No se pudo llegar al relay.",
+      "jwksCopied": "JWKS copiado",
+      "jwksHint": "La llave pública de esta computadora va en el secreto RELAY_JWKS del Worker. La privada se queda en el llavero del sistema.",
+      "pathDescription": "El teléfono puede estar en datos móviles o en cualquier Wi‑Fi, por tu relay. Sin cuenta.",
+      "remove": "Quitar relay",
+      "statusConnecting": "Conectando…",
+      "statusOff": "Apagado",
+      "statusOffline": "Sin conexión",
+      "statusReconnecting": "Reconectando…",
+      "statusRegistered": "Registrado",
+      "statusStandby": "Listo. Se conecta cuando un teléfono lo necesita.",
+      "statusStarting": "Arrancando…",
+      "title": "Relay propio",
+      "urlLabel": "URL del relay",
+      "urlPlaceholder": "https://zotz-mobile-relay.<cuenta>.workers.dev"
     }
   }
 }
