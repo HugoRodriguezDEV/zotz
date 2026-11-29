@@ -1,7 +1,8 @@
 import type { DictationInsertionTarget } from '../../dictation/dictation-insertion-target'
+import { DICTATION_TEXT_BLOCK_SELECTOR } from '../../../../../shared/speech/dictation/dictation-transcript-spacing'
 
 /** Where live dictation text is drawn: from the caret, wrapping inside the field like typed text. */
-export type ZotzDictationPreviewBox = {
+type ZotzDictationPreviewCaret = {
   /** The field's text column. */
   left: number
   width: number
@@ -17,6 +18,11 @@ export type ZotzDictationPreviewBox = {
   /** Whether the text before the caret needs a space before the dictated words. */
   needsSpace: boolean
 }
+
+type ViewportRect = { left: number; top: number; width: number; height: number }
+
+/** The caret box plus the area the preview is clipped to: the field's visible text area. */
+export type ZotzDictationPreviewBox = ZotzDictationPreviewCaret & { clip: ViewportRect }
 
 const MIRRORED_TEXT_STYLES = [
   'boxSizing',
@@ -65,7 +71,7 @@ function endsWithText(text: string): boolean {
 // The classic mirror: a hidden copy of the field up to the caret puts a marker where the caret is.
 function textControlCaret(
   element: HTMLInputElement | HTMLTextAreaElement
-): ZotzDictationPreviewBox {
+): ZotzDictationPreviewCaret {
   const column = textColumn(element)
   const caretAt = element.selectionEnd ?? element.value.length
   const mirror = document.createElement('div')
@@ -112,12 +118,42 @@ function lastTextNodeBefore(range: Range): Text | null {
   return node instanceof Text && node.length > 0 ? node : null
 }
 
-function editableCaret(root: HTMLElement): ZotzDictationPreviewBox | null {
-  const selection = root.ownerDocument.getSelection()
-  const editor = root.matches('[contenteditable="true"]')
+function edgeRect(node: Node | null, last: boolean): DOMRect | null {
+  while (node && (last ? node.lastChild : node.firstChild)) {
+    node = last ? node.lastChild : node.firstChild
+  }
+  if (!node) {
+    return null
+  }
+  const range = node.ownerDocument!.createRange()
+  range.selectNode(node)
+  const rects = range.getClientRects()
+  return rects[last ? rects.length - 1 : 0] ?? null
+}
+
+// A caret between elements (an empty line's <br>, after a chip) has no box; the leaf beside it does.
+function caretBesideLeaf(range: Range): { x: number; top: number } | null {
+  const { startContainer, startOffset } = range
+  if (startContainer.nodeType === Node.TEXT_NODE) {
+    return null
+  }
+  const next = edgeRect(startContainer.childNodes[startOffset] ?? null, false)
+  if (next) {
+    return { x: next.left, top: next.top }
+  }
+  const previous = edgeRect(startContainer.childNodes[startOffset - 1] ?? null, true)
+  return previous ? { x: previous.right, top: previous.top } : null
+}
+
+function editableHost(root: HTMLElement): HTMLElement {
+  return root.matches('[contenteditable="true"]')
     ? root
-    : root.querySelector<HTMLElement>('[contenteditable="true"]')
-  const host = editor ?? root
+    : (root.querySelector<HTMLElement>('[contenteditable="true"]') ?? root)
+}
+
+function editableCaret(root: HTMLElement): ZotzDictationPreviewCaret | null {
+  const selection = root.ownerDocument.getSelection()
+  const host = editableHost(root)
   let range: Range | null = null
   if (selection && selection.rangeCount > 0 && host.contains(selection.anchorNode)) {
     range = selection.getRangeAt(0).cloneRange()
@@ -148,9 +184,22 @@ function editableCaret(root: HTMLElement): ZotzDictationPreviewBox | null {
       ? range.startContainer
       : range.startContainer.parentElement
   const font = fontOf(getComputedStyle(caretElement ?? host))
+  // Spaced like the insertion: a new line's start has nothing before it.
+  const block = caretElement?.closest(DICTATION_TEXT_BLOCK_SELECTOR)
   const before = range.cloneRange()
-  before.setStart(host, 0)
+  before.setStart(block && host.contains(block) ? block : host, 0)
   const precedingText = before.toString()
+  const beside = caret ? null : caretBesideLeaf(range)
+  if (beside) {
+    return {
+      left: column.left,
+      width: column.width,
+      top: beside.top,
+      indent: Math.max(0, beside.x - column.left),
+      ...font,
+      needsSpace: endsWithText(precedingText)
+    }
+  }
   if (!caret) {
     const hostRect = host.getBoundingClientRect()
     return {
@@ -179,7 +228,7 @@ export type ZotzTerminalPreviewFont = { fontFamily: string; fontSize: number; fo
 function terminalCaret(
   pane: HTMLElement,
   font: ZotzTerminalPreviewFont
-): ZotzDictationPreviewBox | null {
+): ZotzDictationPreviewCaret | null {
   // xterm keeps its input textarea on the cursor cell, sized to one cell.
   const cursor = pane.querySelector<HTMLElement>('.xterm-helper-textarea')
   const screen = pane.querySelector<HTMLElement>('.xterm-screen')
@@ -216,11 +265,27 @@ export function zotzDictationPreviewField(target: DictationInsertionTarget): HTM
   }
 }
 
-/** The caret box for a dictation target, or null where none can be drawn (a browser page, a gone field). */
-export function readZotzDictationPreviewBox(
+/** The wrapping text box the preview flows in, which grows and scrolls for it; null for a terminal or one-line input. */
+export function zotzDictationPreviewTextField(
+  target: DictationInsertionTarget
+): HTMLElement | null {
+  switch (target.kind) {
+    case 'text':
+      return target.element instanceof HTMLTextAreaElement ? target.element : null
+    case 'contentEditable':
+      return editableHost(target.element)
+    case 'composer':
+      return target.root.querySelector('textarea') ?? editableHost(target.root)
+    case 'terminal':
+    case 'browser':
+      return null
+  }
+}
+
+function readCaret(
   target: DictationInsertionTarget,
   terminalFont: ZotzTerminalPreviewFont
-): ZotzDictationPreviewBox | null {
+): ZotzDictationPreviewCaret | null {
   switch (target.kind) {
     case 'text':
       return target.element.isConnected ? textControlCaret(target.element) : null
@@ -238,4 +303,27 @@ export function readZotzDictationPreviewBox(
     case 'browser':
       return null
   }
+}
+
+/** The caret box for a dictation target, or null where none can be drawn (a browser page, a gone field). */
+export function readZotzDictationPreviewBox(
+  target: DictationInsertionTarget,
+  terminalFont: ZotzTerminalPreviewFont
+): ZotzDictationPreviewBox | null {
+  const caret = readCaret(target, terminalFont)
+  if (!caret) {
+    return null
+  }
+  const field = zotzDictationPreviewTextField(target)
+  if (!field) {
+    return { ...caret, clip: { left: 0, top: 0, width: innerWidth, height: innerHeight } }
+  }
+  const rect = field.getBoundingClientRect()
+  const clip = {
+    left: rect.left + field.clientLeft,
+    top: rect.top + field.clientTop,
+    width: field.clientWidth,
+    height: field.clientHeight
+  }
+  return { ...caret, clip }
 }
