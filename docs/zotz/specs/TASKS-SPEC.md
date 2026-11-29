@@ -357,12 +357,12 @@ Implementado (2026-11-20). Guía de puesta en marcha y API: [`RELAY.md`](../guia
 - **Verificación:** `X-Hub-Signature-256` con el secreto de la App; lo que no valida se descarta.
 - **Zotz se conecta así:** `GET /v1/events?cursor=…` con long-poll (o SSE) y un token de dispositivo. Con cada aviso relee solo esa tarjeta de GitHub (§6.2). Si el relay no responde, vuelve solo a la consulta periódica.
 - **Proveedores externos:** `POST /v1/sources/<sourceId>/push` con su token. Este documento **sí** lleva contenido, así que el relay lo entrega una vez y lo borra al confirmar (o a las 24 h). Así el proveedor no necesita llegar a la máquina de Zotz.
-- **Dónde vive:** función serverless en **Vercel** (plan gratuito) con almacenamiento clave-valor, en un repo aparte (`zotz-relay`). GitHub no sirve para esto: Pages solo publica archivos estáticos y Actions corre trabajos sueltos, no un servidor que reciba avisos.
+- **Dónde vive:** un **Cloudflare Worker** con un Durable Object (SQLite), plan gratuito, en un repo aparte (`zotz-relay`). Se pensó primero en Vercel + Upstash; se cambió a Cloudflare el 2026-11-29 para quedarse con una sola cuenta. GitHub no sirve para esto: Pages solo publica archivos estáticos y Actions corre trabajos sueltos, no un servidor que reciba avisos.
 - **Personal vs org:** en proyectos personales no llega `projects_v2_item`. Ahí los cambios de campos del Project (mover de columna en GitHub) se ven por la consulta periódica; los de issues, PRs y pushes sí llegan por el relay.
 
 ### 8.3 Cómo quedó
 
-- **Servicio** (`zotz-relay`): una sola función de Vercel (`api/index.ts`) con Upstash Redis del Marketplace (Vercel KV ya no existe). Rutas en [`RELAY.md`](../guias/RELAY.md#api).
+- **Servicio** (`zotz-relay`): un Worker (`worker/index.ts`) y un Durable Object con SQLite (`src/sql-relay-store.ts`). Rutas en [`RELAY.md`](../guias/RELAY.md#api).
   - El aviso guarda además `owner` (dueño del repo o de la org) y `projectNodeId` (para saber qué Project releer). Sigue sin contenido.
   - **Cursor** = número del aviso. El relay responde `reset` si el dispositivo no trae cursor, si se borraron avisos que no vio (7 días) o si el almacenamiento se vació; Zotz entonces recarga todo.
   - Los tokens de dispositivo y de proveedor se configuran como hashes SHA-256 en variables de entorno; el relay nunca guarda tokens.
@@ -378,7 +378,7 @@ Implementado (2026-11-20). Guía de puesta en marcha y API: [`RELAY.md`](../guia
 
 ### 8.4 Pendiente
 
-- Desplegarlo: repo, Vercel, Upstash y la GitHub App los crea Hugo (o los crea el agente cuando Hugo lo apruebe).
+- Desplegarlo: Hugo autoriza Cloudflare una vez (`wrangler login`) y crea la GitHub App; el despliegue y los secretos los hace el agente con `wrangler`.
 - Un documento de proveedor lo consume el primer dispositivo que lo confirma; no hay entrega por dispositivo.
 
 ## 9. Ciudadanos de primera clase
@@ -421,7 +421,7 @@ Implementado (2026-11-20). Guía de puesta en marcha y API: [`RELAY.md`](../guia
 
 - **9e — Tarea ↔ agente.** Chip de estado de agente en la tarjeta y "Crear workspace con esta tarea" (rama con el id de la tarea, `linkedIssue` en GitHub y el cuerpo como primer prompt).
 - **9f — Acción `move`** para fuentes externas, con comprobación previa.
-- **Parte 2 (después de 9a–9f):** relay (GitHub App + Vercel), vista roadmap, _Slice by_ y sumas de campos. Roadmap, _Slice by_ y sumas ya están; falta el relay.
+- **Parte 2 (después de 9a–9f):** relay (GitHub App + Cloudflare Workers), vista roadmap, _Slice by_ y sumas de campos. Roadmap, _Slice by_ y sumas ya están; falta el relay.
 
 ## 12. Pruebas
 

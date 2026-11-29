@@ -7,7 +7,7 @@ El relay es **opcional y viene apagado**. Sin él, el tablero consulta GitHub ca
 ## Cómo funciona
 
 ```
-GitHub ──webhook firmado──▶ zotz-relay (Vercel + Upstash Redis) ◀──HTTPS saliente── Zotz
+GitHub ──webhook firmado──▶ zotz-relay (Cloudflare Worker + Durable Object) ◀──HTTPS saliente── Zotz
 Proveedor zotz-tasks/v1 ──POST /v1/sources/<id>/push──▲
 ```
 
@@ -32,11 +32,17 @@ Proveedor zotz-tasks/v1 ──POST /v1/sources/<id>/push──▲
 - Un documento de proveedor lo recoge **el primer** dispositivo que lo confirma. Si usas el relay en dos máquinas, el servicio externo debe seguir publicando su feed por URL para la otra.
 - Los avisos que llegan con el tablero cerrado no se aplican uno por uno: al abrirlo, el tablero hace su carga completa de siempre.
 
-## Costos (plan gratis)
+## Dónde corre
 
-- **Upstash Redis** (vía Vercel Marketplace; Vercel KV ya no existe): el plan gratis da 500,000 comandos al mes. Un long-poll vacío cuesta 1 comando cada 3 s; un webhook, unos 5. Con el tablero abierto 3 h al día son unos 110,000 comandos al mes, más ~13,000 de la consulta cada 10 min con el tablero cerrado.
-- **Vercel Hobby:** cada long-poll dura hasta 25 s. Si tu plan corta antes, baja `ZOTZ_RELAY_MAX_WAIT_SECONDS`.
-- Puedes subir `ZOTZ_RELAY_POLL_INTERVAL_MS` (hasta 10,000) para gastar menos comandos a cambio de unos segundos de retraso.
+Un **Cloudflare Worker** atiende las rutas y un solo **Durable Object** con SQLite guarda los avisos, las entregas ya vistas y los documentos de proveedores. El long-poll espera en el Worker (el tiempo esperando no se cobra) y solo le pregunta al Durable Object por el último número cada 3 s.
+
+## Costos (plan gratis de Workers)
+
+Límites del plan gratis al 2026-11-29; revísalos en la documentación de Cloudflare si cambian:
+
+- **Workers:** 100,000 peticiones al día. Un long-poll es una petición cada 25 s: con el tablero abierto 3 h al día son unas 430 por máquina, más 144 de la consulta cada 10 min con el tablero cerrado.
+- **Durable Objects (SQLite):** 100,000 peticiones al día. Cada revisión del long-poll es una (cada 3 s mientras espera): unas 3,600 por hora de tablero abierto por máquina. Con dos máquinas y 3 h diarias son ~22,000.
+- Puedes subir `ZOTZ_RELAY_POLL_INTERVAL_MS` (hasta 10,000) en `wrangler.jsonc` para gastar menos a cambio de unos segundos de retraso.
 
 ## Puesta en marcha
 
@@ -52,22 +58,29 @@ npm run token acme-helpdesk # uno por proveedor zotz-tasks/v1 (el nombre es su s
 openssl rand -hex 32        # secreto del webhook de la GitHub App
 ```
 
-Cada `npm run token` imprime el **token** (va a Zotz o al proveedor) y la línea **env** (`nombre:sha256…`, va a Vercel). El relay solo guarda hashes.
+Cada `npm run token` imprime el **token** (va a Zotz o al proveedor) y la línea **env** (`nombre:sha256…`, va a los secretos del Worker). El relay solo guarda hashes.
 
-### 2. Desplegar en Vercel
+### 2. Desplegar en Cloudflare
 
-1. Sube `zotz-relay` a un repo **privado** de GitHub e impórtalo en Vercel (_Add New → Project_, preset **Other**).
-2. En el proyecto, _Storage → Marketplace → Upstash for Redis_ (plan gratis) y conéctalo al proyecto. Vercel agrega `KV_REST_API_URL`/`KV_REST_API_TOKEN` (o `UPSTASH_REDIS_REST_*`); el relay acepta ambos.
-3. _Settings → Environment Variables_ (Production):
+En el repo `zotz-relay`:
 
-| Variable                    | Valor                                                                                   |
+```bash
+npx wrangler login     # una vez: abre el navegador para autorizar tu cuenta de Cloudflare
+npm run deploy         # crea el Worker y el Durable Object; imprime la URL https://zotz-relay.<subdominio>.workers.dev
+npx wrangler secret put GITHUB_WEBHOOK_SECRET
+npx wrangler secret put ZOTZ_RELAY_DEVICE_TOKENS
+```
+
+Cada `secret put` pide el valor sin mostrarlo:
+
+| Secreto                     | Valor                                                                                   |
 | --------------------------- | --------------------------------------------------------------------------------------- |
 | `GITHUB_WEBHOOK_SECRET`     | El secreto del paso 1. Si haces una App por org, todos sus secretos separados por coma. |
 | `ZOTZ_RELAY_DEVICE_TOKENS`  | Las líneas `env` de las máquinas, separadas por coma: `mac:ab12…,msi:cd34…`.            |
-| `ZOTZ_RELAY_SOURCE_TOKENS`  | Las de los proveedores: `acme-helpdesk:ef56…`. Vacío si no hay.                         |
+| `ZOTZ_RELAY_SOURCE_TOKENS`  | Las de los proveedores: `acme-helpdesk:ef56…`. Omítelo si no hay.                       |
 | `ZOTZ_RELAY_ALLOWED_OWNERS` | Solo si la App es pública: tus logins y orgs, `hugo,acme`. Lo demás se descarta.        |
 
-4. Despliega. Comprueba que `https://<tu-relay>.vercel.app/` responde `{"ok":true,"service":"zotz-relay"}`. La URL de producción no lleva la protección de Vercel de los previews; si activaste _Deployment Protection_ para producción, el webhook de GitHub recibirá 401.
+Comprueba que `https://zotz-relay.<subdominio>.workers.dev/` responde `{"ok":true,"service":"zotz-relay"}`. Los logs se ven con `npx wrangler tail` o en el panel de Cloudflare (Workers → zotz-relay → Logs).
 
 ### 3. Crear la GitHub App
 
@@ -75,7 +88,7 @@ GitHub → _Settings → Developer settings → GitHub Apps → New GitHub App_.
 
 - **Nombre:** `Zotz Relay (<tu usuario>)` (debe ser único en GitHub).
 - **Homepage URL:** la URL del relay.
-- **Webhook:** activo. **URL:** `https://<tu-relay>.vercel.app/github/webhook`. **Secret:** el del paso 1.
+- **Webhook:** activo. **URL:** `https://zotz-relay.<subdominio>.workers.dev/github/webhook`. **Secret:** el del paso 1.
 - **Permisos de repositorio (todos _Read-only_):** Metadata (obligatorio), Issues, Pull requests, Contents.
 - **Permisos de organización:** Projects → _Read-only_ (solo sirve en orgs).
 - **Eventos:** Issues, Pull request, Push y Projects v2 item. `installation` llega siempre, sin marcarlo.
@@ -104,7 +117,7 @@ En la barra del tablero aparece "En vivo" (relay respondiendo, consulta completa
 Dale al proveedor la URL y su token:
 
 ```bash
-curl -X POST https://<tu-relay>.vercel.app/v1/sources/acme-helpdesk/push \
+curl -X POST https://zotz-relay.<subdominio>.workers.dev/v1/sources/acme-helpdesk/push \
   -H "Authorization: Bearer <token del proveedor>" \
   -H "Content-Type: application/json" \
   --data-binary @tareas.json
@@ -128,6 +141,8 @@ El cursor es el número del último aviso visto. El relay pide `reset` si el dis
 ## Desarrollo local
 
 ```bash
-GITHUB_WEBHOOK_SECRET=dev ZOTZ_RELAY_DEVICE_TOKENS=<hash> npm run dev   # http://localhost:8787, memoria
-npm test                                                                # firma y cursores
+cp .dev.vars.example .dev.vars   # secreto y hash de token de prueba
+npm run dev                      # wrangler dev: el mismo runtime de Cloudflare, con Durable Object local, en http://localhost:8787
+npm test                         # firma, cursores y el almacén SQLite (node:sqlite)
+npm run typecheck                # Node y Workers
 ```
