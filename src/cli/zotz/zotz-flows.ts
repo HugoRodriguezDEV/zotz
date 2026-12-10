@@ -20,7 +20,10 @@ import {
 } from '../../shared/zotz/flows/zotz-flow-contract'
 import { validateZotzFlow } from '../../shared/zotz/flows/zotz-flow-validation'
 import { hasZotzFlowErrors } from '../../shared/zotz/flows/zotz-flow-problems'
-import { fillZotzFlowWebhookTokens } from '../../shared/zotz/flows/zotz-flow-git-backup'
+import {
+  fillZotzFlowWebhookTokens,
+  isZotzFlowRecord
+} from '../../shared/zotz/flows/zotz-flow-git-backup'
 import { isFinalZotzFlowRunStatus } from '../../shared/zotz/flows/zotz-flow-run-contract'
 import type {
   ZotzFlowsListResult,
@@ -95,12 +98,12 @@ async function readFlowFile(
       `The file is not JSON: ${error instanceof Error ? error.message : String(error)}`
     )
   }
-  if (parsed && typeof parsed === 'object' && 'flow' in parsed) {
-    const record = parsed as { flow: unknown }
-    if (record.flow && typeof record.flow === 'object') {
-      const flow = record.flow as Record<string, unknown>
-      const flowId = typeof flow.id === 'string' ? flow.id : ''
-      record.flow = fillZotzFlowWebhookTokens(
+  if (isZotzFlowRecord(parsed) && isZotzFlowRecord(parsed.flow)) {
+    const flow = parsed.flow
+    const flowId = typeof flow.id === 'string' ? flow.id : ''
+    parsed = {
+      ...parsed,
+      flow: fillZotzFlowWebhookTokens(
         flow,
         (triggerId) => existingToken(flowId, triggerId),
         () => randomBytes(24).toString('hex')

@@ -8,18 +8,22 @@ export type ZotzFlowsGitBackupConfig = {
   repo: string
 }
 
+/** A plain JSON object, read without casting. */
+export function isZotzFlowRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value)
+}
+
 const OWNER_NAME = /^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/
 
 export function readZotzFlowsGitBackupConfig(value: unknown): ZotzFlowsGitBackupConfig | null {
-  if (!value || typeof value !== 'object') {
+  if (!isZotzFlowRecord(value)) {
     return null
   }
-  const record = value as Record<string, unknown>
-  const repo = typeof record.repo === 'string' ? record.repo.trim() : ''
+  const repo = typeof value.repo === 'string' ? value.repo.trim() : ''
   if (!zotzFlowsBackupRemoteUrl(repo)) {
     return null
   }
-  return { enabled: record.enabled === true, repo }
+  return { enabled: value.enabled === true, repo }
 }
 
 /** Clone URL for `owner/name` or a full git URL; null when it is neither. */
@@ -95,14 +99,16 @@ function withoutWebhookTokens(triggers: ZotzFlowDraft['triggers']): Record<strin
 }
 
 /** The shared part of a flow: what the backup compares and writes. */
-export function zotzFlowBackupContent(flow: ZotzFlowDraft): Record<string, unknown> {
+export function zotzFlowBackupContent(
+  flow: ZotzFlowDraft & { createdAt?: number; updatedAt?: number }
+): Record<string, unknown> {
   const {
     hostId: _hostId,
     enabled: _enabled,
     createdAt: _createdAt,
     updatedAt: _updatedAt,
     ...rest
-  } = flow as ZotzFlowDraft & Partial<Pick<ZotzFlow, 'createdAt' | 'updatedAt'>>
+  } = flow
   return { ...rest, triggers: withoutWebhookTokens(flow.triggers) }
 }
 
@@ -123,13 +129,12 @@ function sortKeys(value: unknown): unknown {
   if (Array.isArray(value)) {
     return value.map(sortKeys)
   }
-  if (value && typeof value === 'object') {
-    const record = value as Record<string, unknown>
+  if (isZotzFlowRecord(value)) {
     return Object.fromEntries(
-      Object.keys(record)
+      Object.keys(value)
         .sort()
-        .filter((key) => record[key] !== undefined)
-        .map((key) => [key, sortKeys(record[key])])
+        .filter((key) => value[key] !== undefined)
+        .map((key) => [key, sortKeys(value[key])])
     )
   }
   return value
@@ -148,15 +153,15 @@ export function fillZotzFlowWebhookTokens(
     return flow
   }
   const triggers = flow.triggers.map((trigger: unknown) => {
-    if (!trigger || typeof trigger !== 'object') {
+    if (
+      !isZotzFlowRecord(trigger) ||
+      trigger.kind !== 'webhook' ||
+      typeof trigger.token === 'string'
+    ) {
       return trigger
     }
-    const record = trigger as Record<string, unknown>
-    if (record.kind !== 'webhook' || typeof record.token === 'string') {
-      return record
-    }
-    const id = typeof record.id === 'string' ? record.id : ''
-    return { ...record, token: existingToken(id) ?? newToken() }
+    const id = typeof trigger.id === 'string' ? trigger.id : ''
+    return { ...trigger, token: existingToken(id) ?? newToken() }
   })
   return { ...flow, triggers }
 }

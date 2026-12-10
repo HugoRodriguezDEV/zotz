@@ -95,7 +95,7 @@ export class ZotzFlowsGitRepo {
   async readFlowFiles(): Promise<Map<string, string>> {
     const files = new Map<string, string>()
     const dir = join(this.dir, ZOTZ_FLOWS_BACKUP_DIR)
-    const names = await readdir(dir).catch(() => [] as string[])
+    const names = await readdir(dir).catch((): string[] => [])
     for (const name of names.filter((entry) => entry.endsWith(ZOTZ_FLOWS_BACKUP_SUFFIX))) {
       files.set(`${ZOTZ_FLOWS_BACKUP_DIR}/${name}`, await readFile(join(dir, name), 'utf8'))
     }
