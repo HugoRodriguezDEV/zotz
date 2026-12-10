@@ -21,6 +21,16 @@ function message(error: unknown): string {
   return error instanceof Error ? error.message : String(error)
 }
 
+/** Runs one settings action; resolves to its error message, or null when it worked. */
+async function runBackupAction(work: () => Promise<unknown>): Promise<string | null> {
+  try {
+    await work()
+    return null
+  } catch (failure) {
+    return message(failure)
+  }
+}
+
 /**
  * Settings → Tasks: back up this machine's flows to a GitHub repo and follow its newer copies
  * (SPEC-flows §7.1). Configured per machine, like the flows themselves.
@@ -47,14 +57,9 @@ export function ZotzFlowsBackupSetting(): React.JSX.Element {
   const act = async (work: () => Promise<unknown>): Promise<void> => {
     setBusy(true)
     setError(null)
-    try {
-      await work()
-    } catch (failure) {
-      setError(message(failure))
-    } finally {
-      setBusy(false)
-      refresh()
-    }
+    setError(await runBackupAction(work))
+    setBusy(false)
+    refresh()
   }
   const configure = (enabled: boolean): Promise<void> =>
     act(() => callRuntimeRpc(LOCAL, 'zotz.flows.backupConfigure', { repo: repo.trim(), enabled }))

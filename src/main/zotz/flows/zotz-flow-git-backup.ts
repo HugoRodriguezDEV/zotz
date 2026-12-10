@@ -15,10 +15,17 @@ import {
   type ZotzFlowSyncState,
   type ZotzRepoFlow
 } from './zotz-flow-git-sync-pass'
+import { ZotzFlowBackupPoll } from './zotz-flow-backup-poll'
+
+function zotzFlowsBackupChanged(report: ZotzFlowsBackupReport): boolean {
+  return (
+    report.pulled.length + report.pushed.length + report.conflicts.length + report.detached.length >
+    0
+  )
+}
 
 const STATE_FILE = 'zotz-flows-sync.json'
 const SAVE_DEBOUNCE_MS = 30_000
-const PERIOD_MS = 5 * 60_000
 const FIRST_SYNC_DELAY_MS = 10_000
 // A manual run waits for a fresh copy only when the last sync is older than this.
 const FRESH_ENOUGH_MS = 60_000
@@ -61,6 +68,10 @@ export class ZotzFlowsGitBackup {
   // Store events caused by applying the repo must not schedule another sync.
   private applying = false
   private debounce: ReturnType<typeof setTimeout> | null = null
+  private readonly poll = new ZotzFlowBackupPoll(
+    () => this.deps.readConfig()?.enabled === true,
+    () => void this.syncQuietly()
+  )
   private current: ZotzFlowsBackupStatus = {
     state: 'off',
     repo: null,
@@ -84,14 +95,10 @@ export class ZotzFlowsGitBackup {
       }
       this.scheduleSoon()
     })
-    const first = setTimeout(() => void this.syncQuietly(), FIRST_SYNC_DELAY_MS)
-    const every = setInterval(() => void this.syncQuietly(), PERIOD_MS)
-    first.unref?.()
-    every.unref?.()
+    this.poll.start(FIRST_SYNC_DELAY_MS)
     return () => {
       unsubscribe()
-      clearTimeout(first)
-      clearInterval(every)
+      this.poll.stop()
       if (this.debounce) {
         clearTimeout(this.debounce)
       }
@@ -111,13 +118,24 @@ export class ZotzFlowsGitBackup {
       this.again = true
       return this.running
     }
-    this.running = this.runSync().finally(() => {
-      this.running = null
-      if (this.again) {
-        this.again = false
-        void this.syncQuietly()
-      }
-    })
+    this.running = this.runSync()
+      .then(
+        (report) => {
+          this.poll.settle(zotzFlowsBackupChanged(report))
+          return report
+        },
+        (error: unknown) => {
+          this.poll.settle(false)
+          throw error
+        }
+      )
+      .finally(() => {
+        this.running = null
+        if (this.again) {
+          this.again = false
+          void this.syncQuietly()
+        }
+      })
     return this.running
   }
 

@@ -1,5 +1,4 @@
-import { existsSync } from 'node:fs'
-import { mkdir, readdir, readFile, rm, writeFile } from 'node:fs/promises'
+import { access, mkdir, readdir, readFile, rm, writeFile } from 'node:fs/promises'
 import { dirname, join } from 'node:path'
 import { gitExecFileAsync } from '../../git/command-runner/git-exec-file'
 import {
@@ -50,7 +49,11 @@ export class ZotzFlowsGitRepo {
 
   /** Clones or refreshes the repo and lands on the remote branch; returns that branch. */
   async prepare(url: string): Promise<string> {
-    if (!existsSync(join(this.dir, '.git'))) {
+    const cloned = await access(join(this.dir, '.git')).then(
+      () => true,
+      () => false
+    )
+    if (!cloned) {
       await rm(this.dir, { recursive: true, force: true })
       await mkdir(dirname(this.dir), { recursive: true })
       await this.git(['clone', '--quiet', url, CLONE_DIR], NETWORK_TIMEOUT_MS, dirname(this.dir))
