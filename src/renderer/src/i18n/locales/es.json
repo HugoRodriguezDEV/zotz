@@ -25380,6 +25380,19 @@
       "title": "Relay propio",
       "urlLabel": "URL del relay",
       "urlPlaceholder": "https://zotz-mobile-relay.<cuenta>.workers.dev"
+    },
+    "flowsBackup": {
+      "title": "Respaldar flows en GitHub",
+      "description": "Un archivo por flow en un repo tuyo. Lo que cambies aquí se sube; una copia más nueva subida desde otra máquina reemplaza la de esta. Los flows que solo están en el repo nunca se encienden solos.",
+      "failing": "Sin sincronizar: {{error}}",
+      "syncing": "Sincronizando…",
+      "synced": "Sincronizado {{time}}",
+      "notYet": "Aún sin sincronizar",
+      "repoPlaceholder": "dueño/zotz-flows",
+      "repo": "Repositorio",
+      "syncNow": "Sincronizar ahora",
+      "available": "En el repo pero no aquí: {{names}}. Los flows restaurados empiezan apagados.",
+      "restore": "Restaurar"
     }
   }
 }

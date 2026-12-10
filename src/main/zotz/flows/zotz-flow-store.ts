@@ -149,6 +149,13 @@ export class ZotzFlowStore {
     return { saved: true, flow, problems }
   }
 
+  /** Takes a flow as the GitHub backup has it, keeping its `updatedAt` so both sides match. */
+  putFlowFromBackup(flow: ZotzFlow): void {
+    this.flows.set(flow.id, flow)
+    this.writeFlows()
+    this.emit({ type: 'flow', flow })
+  }
+
   deleteFlow(id: string): boolean {
     if (!this.flows.delete(id)) {
       return false

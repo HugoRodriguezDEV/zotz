@@ -803,6 +803,10 @@ import {
 } from './zotz/zotz-conversation-links-params'
 import {
   ZotzFlowsApproveParams,
+  ZotzFlowsBackupConfigureParams,
+  ZotzFlowsBackupRestoreParams,
+  ZotzFlowsBackupStatusParams,
+  ZotzFlowsBackupSyncParams,
   ZotzFlowsCancelParams,
   ZotzFlowsChatRunsParams,
   ZotzFlowsDeleteParams,
@@ -1744,6 +1748,10 @@ export const RPC_PARAMS_BY_METHOD = {
   'zotz.agentQueue.subscribe': ZotzAgentQueueSubscribeParams,
   'zotz.conversations.list': ZotzConversationsListParams,
   'zotz.flows.approve': ZotzFlowsApproveParams,
+  'zotz.flows.backupConfigure': ZotzFlowsBackupConfigureParams,
+  'zotz.flows.backupRestore': ZotzFlowsBackupRestoreParams,
+  'zotz.flows.backupStatus': ZotzFlowsBackupStatusParams,
+  'zotz.flows.backupSync': ZotzFlowsBackupSyncParams,
   'zotz.flows.cancel': ZotzFlowsCancelParams,
   'zotz.flows.chatRuns': ZotzFlowsChatRunsParams,
   'zotz.flows.delete': ZotzFlowsDeleteParams,

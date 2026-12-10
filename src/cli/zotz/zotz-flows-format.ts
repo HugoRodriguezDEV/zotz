@@ -1,6 +1,10 @@
 import type { ZotzFlow } from '../../shared/zotz/flows/zotz-flow-contract'
 import type { ZotzFlowProblem } from '../../shared/zotz/flows/zotz-flow-problems'
 import type { ZotzFlowNodeRun, ZotzFlowRun } from '../../shared/zotz/flows/zotz-flow-run-contract'
+import type {
+  ZotzFlowsBackupReport,
+  ZotzFlowsBackupStatus
+} from '../../shared/zotz/flows/zotz-flow-git-backup'
 
 const PREVIEW_CHARS = 160
 
@@ -97,4 +101,41 @@ export function formatZotzFlowProblems(problems: ZotzFlowProblem[]): string {
         `  ${problem.severity}: ${problem.message}${problem.nodeId ? ` (step ${problem.nodeId})` : ''}`
     )
     .join('\n')
+}
+
+export function formatZotzFlowsBackup(
+  status: ZotzFlowsBackupStatus,
+  report: ZotzFlowsBackupReport | null
+): string {
+  if (status.state === 'off') {
+    return status.repo
+      ? `GitHub backup is off (repo ${status.repo}). Turn it on with: orca flows backup --repo ${status.repo}`
+      : 'GitHub backup is off. Turn it on with: orca flows backup --repo <owner/name>'
+  }
+  const when = status.lastSyncAt ? new Date(status.lastSyncAt).toLocaleString() : 'never'
+  const lines = [`GitHub backup: ${status.repo} · ${status.state} · last sync ${when}`]
+  if (status.error) {
+    lines.push(`Error: ${status.error}`)
+  }
+  if (report) {
+    const parts: [string, string[]][] = [
+      ['Updated from GitHub', report.pulled],
+      ['Sent to GitHub', report.pushed],
+      ['Changed in two places (other copy under conflicts/)', report.conflicts],
+      ['Deleted on GitHub, kept here without backup', report.detached]
+    ]
+    for (const [label, names] of parts) {
+      if (names.length > 0) {
+        lines.push(`${label}: ${names.join(', ')}`)
+      }
+    }
+  }
+  if (status.available.length > 0) {
+    lines.push(
+      `In the repo, not here (orca flows restore <slug> | --all): ${status.available
+        .map((entry) => entry.slug)
+        .join(', ')}`
+    )
+  }
+  return lines.join('\n')
 }

@@ -5,6 +5,7 @@ import type { ZotzTaskBoardView } from './tasks/zotz-task-board-views'
 import type { ZotzTaskRelayConfig } from './tasks/zotz-task-relay-types'
 import type { ZotzMobileRelayConfig } from './mobile-relay/zotz-mobile-relay-types'
 import type { ZotzLinkGroup } from './conversation-links/zotz-conversation-links-contract'
+import type { ZotzFlowsGitBackupConfig } from './flows/zotz-flow-git-backup'
 
 /** Settings only Zotz reads; kept out of GlobalSettings' body so upstream syncs merge cleanly. */
 export type ZotzGlobalSettings = {
@@ -46,4 +47,6 @@ export type ZotzGlobalSettings = {
   zotzNightLookApplied?: boolean
   /** The saved dictation model was already checked once against the languages the user speaks. */
   zotzDictationLanguagesChecked?: boolean
+  /** GitHub repo that backs up and shares this machine's flows (SPEC-flows §7.1). */
+  zotzFlowsGitBackup?: ZotzFlowsGitBackupConfig
 }

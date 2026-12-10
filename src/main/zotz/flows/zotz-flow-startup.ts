@@ -13,6 +13,8 @@ import { registerZotzFlowRuntime, runZotzSubflow } from './zotz-flow-runtime'
 import { startZotzFlowScheduler } from './zotz-flow-scheduler'
 import { ZotzFlowService } from './zotz-flow-service'
 import { ZotzFlowStore } from './zotz-flow-store'
+import { ZotzFlowsGitBackup } from './zotz-flow-git-backup'
+import { readZotzFlowsGitBackupConfig } from '../../../shared/zotz/flows/zotz-flow-git-backup'
 import {
   holdZotzFlowAutomationClaims,
   setZotzFlowAutomationClaims
@@ -107,10 +109,33 @@ async function startZotzFlowsHeld(input: ZotzFlowsStartInput): Promise<() => voi
       .some((flow) => flow.enabled && flow.migratedFromAutomationId === automationId)
   )
   migration.migrateAll()
+  const backupConfig = (): ReturnType<typeof readZotzFlowsGitBackupConfig> =>
+    readZotzFlowsGitBackupConfig(input.store.getSettings().zotzFlowsGitBackup)
+  const backup = new ZotzFlowsGitBackup({
+    store: flowStore,
+    userDataPath: input.userDataPath,
+    readConfig: backupConfig,
+    notify: (title, body) =>
+      void notifyZotzFlow(input.store.getSettings().notifications, {
+        title,
+        body,
+        runId: 'flows-backup',
+        nodeKey: String(Date.now())
+      })
+  })
+  const stopBackup = backup.start()
   const unregister = registerZotzFlowRuntime({
     store: flowStore,
     service,
-    migrateAutomation: (automationId) => migration.migrate(automationId)
+    migrateAutomation: (automationId) => migration.migrate(automationId),
+    backup,
+    backupConfig,
+    configureBackup: (config) => {
+      input.store.updateSettings({ zotzFlowsGitBackup: config }, { notifyListeners: true })
+      if (config.enabled) {
+        void backup.sync().catch(() => undefined)
+      }
+    }
   })
   service.resumeAll()
   const stopScheduler = startZotzFlowScheduler({
@@ -139,6 +164,7 @@ async function startZotzFlowsHeld(input: ZotzFlowsStartInput): Promise<() => voi
   })
   const stop = (): void => {
     setZotzFlowAutomationClaims(null)
+    stopBackup()
     stopEvents()
     stopScheduler()
     service.stop()
