@@ -5,6 +5,7 @@ import { TasksPane } from '../tasks/TasksPane'
 import { ZotzTaskBoardSourcesSetting } from '../../zotz/tasks/ZotzTaskBoardSourcesSetting'
 import { ZotzTaskConnectorsSetting } from '../../zotz/tasks/ZotzTaskConnectorsSetting'
 import { ZotzTaskRelaySetting } from '../../zotz/tasks/ZotzTaskRelaySetting'
+import { ZotzFlowsBackupSetting } from '../../zotz/flows/ZotzFlowsBackupSetting'
 import { SettingsSection } from '../section-layout/SettingsSection'
 import { translate } from '@/i18n/i18n'
 import type { Translate } from '@/i18n/use-translate'
@@ -86,6 +87,7 @@ export function renderTasksSettingsSection(
             updateSettings={model.updateSettings}
           />
           <ZotzTaskRelaySetting settings={model.settings} updateSettings={model.updateSettings} />
+          <ZotzFlowsBackupSetting />
         </>
       ) : null}
     </SettingsSection>

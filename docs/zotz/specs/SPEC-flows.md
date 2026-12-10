@@ -67,7 +67,7 @@ type ZotzFlow = {
 }
 ```
 
-Se guarda como `zotz-flows.json` en la máquina asignada (§7). El esquema vive en `src/shared/zotz/flows/zotz-flow-contract.ts` con zod y versión (`zotz-flow/v1`), para exportar e importar flows como archivo.
+Se guarda como `zotz-flows.json` en la carpeta de datos de la máquina asignada (§7): `~/.config/zotz/` en Linux, `~/Library/Application Support/zotz/` en macOS y `%APPDATA%\zotz\` en Windows. El archivo es `{ "version": 1, "flows": [ZotzFlow…] }` y se escribe de forma atómica; un flow ilegible se descarta al leer, no el archivo entero. Las corridas van aparte en `zotz-flow-runs.json`. El esquema vive en `src/shared/zotz/flows/zotz-flow-contract.ts` con zod y versión (`zotz-flow/v1`), para exportar e importar flows como archivo (`zotz flows schema` imprime su JSON Schema). Con el respaldo de §7.1 encendido, el repo de GitHub es además la copia compartida entre máquinas.
 
 ### 4.2 Disparadores
 
@@ -190,11 +190,29 @@ Al disparar, el chat muestra una tarjeta del flow con su estado en vivo y un enl
 
 - **Asignación:** al crear un flow se elige la máquina (local o un servidor). El flow y sus corridas se guardan **en esa máquina** y su programador vive ahí, como `remote_host_service`. La laptop edita y ve los flows de los servidores por RPC.
 - **RPC nuevo** bajo el espacio `zotz.flows.*` (list, get, save, delete, run, cancel, retry, runs, approve). No toca nombres de RPC existentes.
-- **CLI:** `zotz flows list | run <slug> [--input k=v] | runs <slug> | export | import`.
+- **CLI:** `zotz flows list | run <slug> [--input k=v] | runs <slug> | export | import | validate | schema | enable | disable | backup | sync | restore`. Con `--environment <servidor>` cada comando actúa sobre ese servidor (salvo `validate` y `schema`, que son locales).
+- **Crear desde un chat:** el agente arma el archivo `zotz-flow/v1`, corre `zotz flows validate`, se lo muestra al usuario y lo guarda con `zotz flows import` **apagado**; el usuario lo enciende con `zotz flows enable` o en el lienzo. Lo explica la referencia `flows` de la guía `orca-cli` (`skill-guides/orca-cli/references/flows.md`). Un disparador webhook puede venir sin `token`: Zotz lo genera.
 - **Webhook:** `POST /zotz/flows/hooks/<id>` en el servidor que ya abre `zotz serve`, alcanzable por Tailscale, con token por flow en el header. Para recibir webhooks públicos se reusa el relay de la Fase 9 (parte 2 de esta fase). **Por verificar en la parte 3:** qué servidor HTTP de `serve` conviene usar.
 - **Móvil:** lista de flows, correr a mano (con su formulario), aprobar y ver corridas. Editar el lienzo queda fuera.
 - **Folder workspaces:** el nodo Agente funciona en carpetas sin git. "Workspace nuevo por corrida" solo se ofrece en repos git.
 - **Multiplataforma:** el nodo Comando usa los wrappers de procesos existentes (PowerShell en Windows, el shell del usuario en macOS y Linux). Ver `docs/agents-md-refs/cross-platform-support.md`.
+
+### 7.1 Respaldo y copia compartida en GitHub
+
+Decisión de Hugo (2026-12-09): el repo es **respaldo y fuente de verdad**. Si una máquina tiene una versión atrasada de un flow, baja la nueva; si se cambia en una máquina, se sube.
+
+- **Ajuste por máquina** (`zotzFlowsGitBackup: { enabled, repo }`): _Ajustes → Tareas → Respaldar flows en GitHub_, o `zotz flows backup --repo dueño/nombre [--environment servidor]`. Acepta `dueño/nombre` (GitHub por https) o cualquier URL de git. Git debe poder hacer push (p. ej. tras `gh auth setup-git`); nunca pide credenciales en pantalla (`GIT_TERMINAL_PROMPT=0`), si no puede, el estado lo dice.
+- **Repo compartido, un archivo por flow:** `flows/<slug>.zotz-flow.json` (con sufijo del id si dos flows distintos usan el mismo slug). Formato de `export` más `updatedAt`, JSON con llaves ordenadas para diffs limpios. No se guarda el estado propio de cada máquina: `hostId` y `enabled` se escriben como `local`/apagado y se ignoran al sincronizar, y los tokens de webhook no se suben (cada máquina conserva o genera los suyos). Las corridas no se suben.
+- **Clon local** en `zotz-flows-repo/` de la carpeta de datos; estado de la sincronía en `zotz-flows-sync.json` (hash del contenido que ambos lados tenían en la última sincronía buena).
+- **Cuándo:** 10 s después de arrancar, cada 5 min mientras haya cambios (sin cambios o con errores el intervalo se duplica hasta 1 h), 30 s después de guardar o borrar un flow, con `zotz flows sync` o "Sincronizar ahora", y antes de una corrida manual si la última sincronía tiene más de 1 min (espera 5 s como máximo; si no alcanza, corre la copia local). Nunca bloquea guardar; sin red, lo pendiente sale en la siguiente.
+- **Reglas por flow** (`planZotzFlowSync`, lógica pura con pruebas):
+  - Cambió solo aquí → se sube. Cambió solo en el repo → se baja y avisa ("Flows actualizados desde GitHub").
+  - Cambió en los dos → gana el `updatedAt` más nuevo; la otra versión se guarda en `conflicts/<slug>.<fecha>.zotz-flow.json` del repo y se avisa.
+  - **Solo en el repo** → no se importa solo (un flow asignado al servidor no debe empezar a correr en la laptop). Se lista como disponible y se trae con `zotz flows restore <slug> | --all` o el botón Restaurar, **apagado**.
+  - Borrado aquí → se borra del repo. Borrado en el repo por otra máquina → se queda aquí sin respaldo y se avisa; al editarlo otra vez vuelve a subirse.
+  - Una carpeta de datos perdida o borrada nunca borra el respaldo: solo una eliminación hecha aquí borra del repo.
+- **Commits** como `Zotz <zotz-flows@users.noreply.github.com>` (no usa la identidad del usuario), mensaje `Zotz: sincroniza N flows`.
+- Código: `src/shared/zotz/flows/zotz-flow-git-backup.ts` (formato, plan), `src/main/zotz/flows/zotz-flow-git-backup.ts` (servicio) y `zotz-flow-git-repo.ts` (git por `gitExecFileAsync`); RPC `zotz.flows.backupStatus | backupSync | backupRestore | backupConfigure`.
 
 ## 8. Migración de automatizaciones
 

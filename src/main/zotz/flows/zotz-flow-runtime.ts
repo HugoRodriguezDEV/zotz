@@ -23,6 +23,8 @@ import type {
 import { summarizeZotzFlowRunOutput } from './zotz-flow-step-output'
 import type { ZotzFlowStore } from './zotz-flow-store'
 import type { ZotzAutomationMigrationOutcome } from './zotz-flow-automation-migration'
+import type { ZotzFlowsGitBackup } from './zotz-flow-git-backup'
+import type { ZotzFlowsGitBackupConfig } from '../../../shared/zotz/flows/zotz-flow-git-backup'
 
 // Deep enough for real reuse, shallow enough that a flow calling itself stops quickly.
 const MAX_SUBFLOW_DEPTH = 8
@@ -31,6 +33,9 @@ export type ZotzFlowRuntime = {
   store: ZotzFlowStore
   service: ZotzFlowService
   migrateAutomation: (automationId: string) => ZotzAutomationMigrationOutcome
+  backup: ZotzFlowsGitBackup
+  backupConfig: () => ZotzFlowsGitBackupConfig | null
+  configureBackup: (config: ZotzFlowsGitBackupConfig) => void
 }
 
 let current: ZotzFlowRuntime | null = null

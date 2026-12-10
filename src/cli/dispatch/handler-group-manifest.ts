@@ -1,6 +1,7 @@
 import type { CommandHandler } from './dispatch'
 import { BROWSER_HANDLER_GROUPS } from '../browser/browser-handler-groups'
 import { JIRA_HANDLER_GROUP } from '../jira/jira-handler-group'
+import { ZOTZ_FLOWS_HANDLER_GROUP } from '../zotz/zotz-flows-handler-group'
 import { LINEAR_HANDLER_GROUP } from '../linear/linear-handler-group'
 import { REFERENCE_HANDLER_GROUP } from '../references/reference-handler-group'
 import { SERVE_PAIRING_HANDLER_GROUPS } from '../server/serve-pairing-handler-groups'
@@ -244,11 +245,7 @@ export const HANDLER_GROUPS: readonly HandlerGroup[] = [
     keys: ['tasks push', 'tasks validate', 'tasks schema'],
     load: async () => (await import('../zotz/zotz-tasks.js')).ZOTZ_TASKS_HANDLERS
   },
-  {
-    name: 'zotz-flows',
-    keys: ['flows list', 'flows run', 'flows runs', 'flows export', 'flows import'],
-    load: async () => (await import('../zotz/zotz-flows.js')).ZOTZ_FLOWS_HANDLERS
-  },
+  ZOTZ_FLOWS_HANDLER_GROUP,
   {
     name: 'zotz-agents',
     keys: ['agent list'],

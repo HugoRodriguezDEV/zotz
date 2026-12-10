@@ -7,6 +7,10 @@ import {
   type ZotzFlowRunsPage
 } from '../../zotz/flows/zotz-flow-run-contract'
 import type { ZotzFlowProblem } from '../../zotz/flows/zotz-flow-problems'
+import type {
+  ZotzFlowsBackupReport,
+  ZotzFlowsBackupStatus
+} from '../../zotz/flows/zotz-flow-git-backup'
 
 // Same bound the window IPC applies to an id.
 const Id = z.string().min(1).max(1024)
@@ -80,6 +84,26 @@ export const ZotzFlowsSubscribeParams = z.object({
   flowId: Id.optional(),
   runId: Id.optional()
 })
+
+/** GitHub backup of this host's flows (SPEC-flows §7.1). */
+export const ZotzFlowsBackupStatusParams = z.object({})
+export const ZotzFlowsBackupSyncParams = z.object({})
+export const ZotzFlowsBackupRestoreParams = z.object({
+  /** Ids or slugs; absent restores every flow the repo has and this host lacks. */
+  ids: z.array(z.string().min(1).max(1024)).max(500).optional()
+})
+/** Sets the backup on the answering host, for servers configured from the CLI. */
+export const ZotzFlowsBackupConfigureParams = z.object({
+  repo: z.string().max(500).optional(),
+  enabled: z.boolean()
+})
+
+export type ZotzFlowsBackupStatusResult = { status: ZotzFlowsBackupStatus }
+export type ZotzFlowsBackupSyncResult = {
+  status: ZotzFlowsBackupStatus
+  report: ZotzFlowsBackupReport
+}
+export type ZotzFlowsBackupRestoreResult = { status: ZotzFlowsBackupStatus; restored: string[] }
 
 export type ZotzFlowsListResult = { flows: ZotzFlow[] }
 export type ZotzFlowsGetResult = { flow: ZotzFlow | null }

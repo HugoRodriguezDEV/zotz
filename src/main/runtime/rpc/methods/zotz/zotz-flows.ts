@@ -1,6 +1,13 @@
 import { defineMethod, defineStreamingMethod, InvalidArgumentError } from '../../core'
 import {
   ZotzFlowsApproveParams,
+  ZotzFlowsBackupConfigureParams,
+  ZotzFlowsBackupRestoreParams,
+  ZotzFlowsBackupStatusParams,
+  ZotzFlowsBackupSyncParams,
+  type ZotzFlowsBackupRestoreResult,
+  type ZotzFlowsBackupStatusResult,
+  type ZotzFlowsBackupSyncResult,
   ZotzFlowsCancelParams,
   ZotzFlowsChatRunsParams,
   ZotzFlowsDeleteParams,
@@ -28,6 +35,7 @@ import {
   type ZotzFlowsStreamEvent
 } from '../../../../../shared/rpc-contract/zotz/zotz-flows-params'
 import { isFinalZotzFlowRunStatus } from '../../../../../shared/zotz/flows/zotz-flow-run-contract'
+import { zotzFlowsBackupRemoteUrl } from '../../../../../shared/zotz/flows/zotz-flow-git-backup'
 import {
   getZotzFlowRuntime,
   retryZotzFlowRun,
@@ -36,6 +44,7 @@ import {
 } from '../../../../zotz/flows/zotz-flow-runtime'
 
 let subscriptionSeq = 0
+const BACKUP_FRESH_WAIT_MS = 5_000
 
 function flows(): ZotzFlowRuntime {
   const runtime = getZotzFlowRuntime()
@@ -85,7 +94,11 @@ export const ZOTZ_FLOWS_METHODS = [
     permission: 'workspace',
     params: ZotzFlowsRunParams,
     handler: async (params): Promise<ZotzFlowsRunResult> => {
-      flows()
+      const runtime = flows()
+      // A manual run uses the newest copy from the GitHub backup when the last sync is old.
+      if (!params.chat && !params.testNodeId) {
+        await runtime.backup.ensureFresh(BACKUP_FRESH_WAIT_MS)
+      }
       return { run: runZotzFlowFromRequest(params) }
     }
   }),
@@ -153,6 +166,54 @@ export const ZOTZ_FLOWS_METHODS = [
         throw new InvalidArgumentError('This run no longer exists.')
       }
       return { run }
+    }
+  }),
+  defineMethod({
+    name: 'zotz.flows.backupStatus',
+    permission: 'workspace',
+    params: ZotzFlowsBackupStatusParams,
+    handler: async (): Promise<ZotzFlowsBackupStatusResult> => ({
+      status: flows().backup.status()
+    })
+  }),
+  defineMethod({
+    name: 'zotz.flows.backupSync',
+    permission: 'workspace',
+    params: ZotzFlowsBackupSyncParams,
+    handler: async (): Promise<ZotzFlowsBackupSyncResult> => {
+      const { backup } = flows()
+      const report = await backup.sync().catch((error: unknown) => {
+        throw new InvalidArgumentError(backup.status().error ?? String(error))
+      })
+      return { status: backup.status(), report }
+    }
+  }),
+  defineMethod({
+    name: 'zotz.flows.backupRestore',
+    permission: 'workspace',
+    params: ZotzFlowsBackupRestoreParams,
+    handler: async ({ ids }): Promise<ZotzFlowsBackupRestoreResult> => {
+      const { backup } = flows()
+      const restored = await backup.restore(ids ?? null).catch((error: unknown) => {
+        throw new InvalidArgumentError(
+          backup.status().error ?? (error instanceof Error ? error.message : String(error))
+        )
+      })
+      return { status: backup.status(), restored }
+    }
+  }),
+  defineMethod({
+    name: 'zotz.flows.backupConfigure',
+    permission: 'workspace',
+    params: ZotzFlowsBackupConfigureParams,
+    handler: async ({ repo, enabled }): Promise<ZotzFlowsBackupStatusResult> => {
+      const runtime = flows()
+      const next = repo?.trim() || runtime.backupConfig()?.repo || ''
+      if (enabled && !zotzFlowsBackupRemoteUrl(next)) {
+        throw new InvalidArgumentError('Pass the repo as owner/name or a git URL.')
+      }
+      runtime.configureBackup({ repo: next, enabled })
+      return { status: runtime.backup.status() }
     }
   }),
   defineMethod({
