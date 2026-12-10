@@ -67,6 +67,17 @@ Antes el grupo solo existía en la máquina donde se creó: otra computadora par
 - Un grupo que se queda sin conversaciones de un servidor se borra de ese servidor; en los demás clientes queda con sus conversaciones locales, si tiene.
 - Servidor sin `zotz.groups.v1`: todo sigue como antes.
 
+### 3.7 Sesión multiproyecto: padre e hijas (2026-12-10)
+
+Una tarea que cruza repos (`~/work/qonda`: el repo orquestador con los repos de la app clonados dentro; `~/work/tedyc`: una carpeta con varios proyectos) se trabaja como un grupo con **un padre que manda** y una conversación hija por proyecto, cada una en un worktree nuevo de su repo (como cualquier conversación nueva).
+
+- **Modelo:** `ZotzLinkGroup.leader` (un miembro, o un externo de otra computadora por `deviceId` + ruta). Viaja con la sincronización de §3.6 (`ZotzHostGroup.leader`).
+- **Avisos por rol:** `zotz.links.setPeers` gana `lead` (esta conversación manda) y `group` (nombre); cada compañera puede venir con `lead: true`. El host guarda el rol junto a las compañeras y, si cambia, avisa otra vez. Al padre: planear, repartir con `send --to wt:<hija>` y cómo sumar un proyecto (`worktree create --repo … --group "<grupo>"`, `repo list`, `repo add`). A cada hija: trabajar solo en su proyecto, seguir las instrucciones del padre, reportarle y preguntarle antes de cambiar el alcance.
+- **El agente que trae proyectos manda:** si una conversación crea otra con `--group <nombre>` y no está en ningún grupo, entra a ese grupo primero y queda como padre. Una hija que hereda el grupo de su creadora hace padre a la creadora si el grupo no tenía. Así funciona también desde una carpeta como `tedyc` (su chat crea las hijas en `gesco`, `piaa-back`…).
+- **A mano:** menú de la conversación → "Marcar como padre del grupo"; la fila del padre lleva una corona.
+- **Nuevo grupo:** con dos o más proyectos marcados, el diálogo deja elegir la conversación padre. El padre recibe la tarea; las hijas arrancan esperando sus instrucciones.
+- **Guía de agentes:** sección "Multi-project session" en `orchestration/references/messaging-and-gates.md`.
+
 ## 4. Fases (un PR cada una)
 
 1. [x] **Grupos con nombre** (3.1, 3.2) y "Mover a grupo…" en el menú.

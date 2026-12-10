@@ -24803,7 +24803,12 @@
       "startLaunchFailed": "El agente en {{project}} no arrancó",
       "agentClaude": "Claude",
       "agentCodex": "Codex",
-      "externalHint": "{{name}} está en {{machine}}; ábrela ahí."
+      "externalHint": "{{name}} está en {{machine}}; ábrela ahí.",
+      "makeLead": "Marcar como padre del grupo",
+      "leadMark": "Padre del grupo",
+      "leadLabel": "Conversación padre",
+      "leadNone": "Ninguna: cada proyecto recibe la tarea",
+      "leadHint": "{{project}} recibe la tarea y dirige a las demás; ellas esperan sus instrucciones."
     },
     "shortName": {
       "cancel": "Cancelar",

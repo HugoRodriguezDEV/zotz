@@ -21,9 +21,9 @@ import {
 /** Stores one worktree's partners and tells its live chats; an unchanged list tells nobody again. */
 export async function setZotzLinkPeers(
   runtime: OrcaRuntimeService,
-  { path, peers }: ZotzLinkSetPeersParams
+  { path, peers, lead, group }: ZotzLinkSetPeersParams
 ): Promise<{ ok: true }> {
-  const change = await getZotzLinkPeerStore().set(path, peers)
+  const change = await getZotzLinkPeerStore().set(path, peers, { lead, group })
   if (!change.changed) {
     return { ok: true }
   }
@@ -31,7 +31,7 @@ export async function setZotzLinkPeers(
     runtimePathsEqual(candidate.path, path)
   )
   const changedAt = change.current?.changedAt ?? Date.now()
-  const notice = buildZotzLinkNotice(peers, change.previous?.peers)
+  const notice = buildZotzLinkNotice(peers, change.previous?.peers, { lead, group })
   for (const chat of conversation?.chats ?? []) {
     deliverZotzLinkNotice(runtime, {
       id: zotzLinkNoticeId(chat.sessionId, changedAt),
@@ -67,6 +67,6 @@ async function announce(record: AgentSessionRecord | null): Promise<void> {
   deliverZotzLinkNotice(runtime, {
     id: zotzLinkNoticeId(record.sessionId, entry.changedAt),
     to: formatOrcaSessionAddress(canonicalOrcaSessionId(record.sessionId)),
-    ...buildZotzLinkNotice(entry.peers)
+    ...buildZotzLinkNotice(entry.peers, [], { lead: entry.lead, group: entry.group })
   })
 }

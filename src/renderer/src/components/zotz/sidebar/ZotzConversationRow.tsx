@@ -1,7 +1,7 @@
 import { HostRowIcon } from '@/components/host-row-icon'
 import { selectExecutionHostDisplayLabel } from '@/runtime/hosts/display/execution-host-display-label'
 import React from 'react'
-import { GitPullRequest, Link2 } from 'lucide-react'
+import { Crown, GitPullRequest, Link2 } from 'lucide-react'
 import { useNow } from '@/hooks/use-now'
 import { useAppStore } from '@/store/index'
 import { useTranslate } from '@/i18n/use-translate'
@@ -103,6 +103,7 @@ export function ZotzConversationRow({
   canceled,
   queuedSince,
   linked = false,
+  lead = false,
   showHost = false,
   projectName = null
 }: {
@@ -118,6 +119,8 @@ export function ZotzConversationRow({
   queuedSince: number | null
   /** Linked with other conversations to work together. */
   linked?: boolean
+  /** Leads its group: the others follow its instructions. */
+  lead?: boolean
   /** Shown in a group, where rows from several projects sit together. */
   projectName?: string | null
 }): React.JSX.Element {
@@ -158,6 +161,13 @@ export function ZotzConversationRow({
       <span className="min-w-0 flex-1">
         <span className="flex min-w-0 items-center gap-2">
           <span className="min-w-0 flex-1 truncate text-[13px] font-medium">{row.title}</span>
+          {lead ? (
+            <Crown
+              role="img"
+              aria-label={t('zotz.groups.leadMark', 'Leads the group')}
+              className="size-3 shrink-0 text-worktree-sidebar-foreground/70"
+            />
+          ) : null}
           {linked ? (
             <Link2
               role="img"

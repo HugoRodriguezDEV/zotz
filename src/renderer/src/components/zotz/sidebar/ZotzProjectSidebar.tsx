@@ -89,6 +89,17 @@ export default function ZotzProjectSidebar(): React.JSX.Element {
       new Set(groups.flatMap((group) => group.members.map((m) => zotzMemberKey(m.hostId, m.path)))),
     [groups]
   )
+  const leadKeys = useMemo(
+    () =>
+      new Set(
+        groups.flatMap((group) =>
+          group.leader && 'hostId' in group.leader
+            ? [zotzMemberKey(group.leader.hostId, group.leader.path)]
+            : []
+        )
+      ),
+    [groups]
+  )
   useContextualTour('zotz-sidebar', repos.length > 0)
   useContextualTour(
     'zotz-background',
@@ -222,6 +233,7 @@ export default function ZotzProjectSidebar(): React.JSX.Element {
           row.worktree !== null &&
           linkedKeys.has(zotzMemberKey(row.hostId, row.worktree.path))
         }
+        lead={row.worktree !== null && leadKeys.has(zotzMemberKey(row.hostId, row.worktree.path))}
       />
     </ZotzConversationMenu>
   )

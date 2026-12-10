@@ -26433,7 +26433,12 @@
       "startLaunchFailed": "The agent in {{project}} didn't start",
       "agentClaude": "Claude",
       "agentCodex": "Codex",
-      "externalHint": "{{name}} lives on {{machine}}; open it there."
+      "externalHint": "{{name}} lives on {{machine}}; open it there.",
+      "makeLead": "Lead the group",
+      "leadMark": "Leads the group",
+      "leadLabel": "Lead conversation",
+      "leadNone": "None: every project gets the task",
+      "leadHint": "{{project}} gets the task and directs the others; they wait for its instructions."
     },
     "systemMonitor": {
       "cpu": "CPU",

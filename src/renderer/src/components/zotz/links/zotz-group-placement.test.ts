@@ -48,4 +48,31 @@ describe('placeZotzCreatedConversations', () => {
       ['Pagos', ['/b']]
     ])
   })
+
+  it('makes the ungrouped agent that starts a --group conversation lead that group', () => {
+    const result = placeZotzCreatedConversations({
+      groups: [],
+      created: [
+        {
+          member: mac('/gesco'),
+          worktreeId: 'g',
+          provenance: { zotzGroup: 'Tedyc', zotzParentWorktreeId: 'panel-id' }
+        }
+      ],
+      placed: new Set(),
+      memberOf,
+      now: 2,
+      newId: () => 'tedyc'
+    })
+    expect(result.groups).toEqual([
+      {
+        id: 'tedyc',
+        name: 'Tedyc',
+        createdAt: 2,
+        order: 0,
+        members: [mac('/panel'), mac('/gesco')],
+        leader: mac('/panel')
+      }
+    ])
+  })
 })

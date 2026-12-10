@@ -1,5 +1,6 @@
 import { LOCAL_EXECUTION_HOST_ID, type ExecutionHostId } from '../../../../../shared/execution-host'
 import type {
+  ZotzLinkExternalMember,
   ZotzLinkGroup,
   ZotzLinkPeer
 } from '../../../../../shared/zotz/conversation-links/zotz-conversation-links-contract'
@@ -60,7 +61,11 @@ export function unlinkZotzMember(
     if (members.length === group.members.length) {
       return [group]
     }
-    return members.length > 1 || group.name !== undefined ? [{ ...group, members }] : []
+    const { leader, ...rest } = group
+    const kept = isZotzGroupLeader(group, member)
+      ? rest
+      : { ...rest, ...(leader ? { leader } : {}) }
+    return members.length > 1 || group.name !== undefined ? [{ ...kept, members }] : []
   })
 }
 
@@ -141,6 +146,34 @@ export function reorderZotzGroup(
   return withOrder(rest)
 }
 
+/** Whether `member` (a member of this machine's view) leads the group. */
+export function isZotzGroupLeader(group: ZotzLinkGroup, member: ZotzLinkMember): boolean {
+  const leader = group.leader
+  return !!leader && 'hostId' in leader && sameZotzLinkMember(leader, member)
+}
+
+function isExternalLeader(group: ZotzLinkGroup, external: ZotzLinkExternalMember): boolean {
+  const leader = group.leader
+  return (
+    !!leader &&
+    'deviceId' in leader &&
+    leader.deviceId === external.deviceId &&
+    leader.path === external.path
+  )
+}
+
+/** Makes `member` lead its group (the others follow it); null when it is in no group. */
+export function setZotzGroupLeader(
+  groups: readonly ZotzLinkGroup[],
+  member: ZotzLinkMember
+): ZotzLinkGroup[] | null {
+  const group = findZotzLinkGroup(groups, member)
+  if (!group) {
+    return null
+  }
+  return groups.map((g) => (g === group ? { ...g, leader: { ...member } } : g))
+}
+
 export type ZotzLinkMemberInfo = { shortName: string; title: string }
 
 /**
@@ -157,13 +190,15 @@ export function zotzLinkPeersFor(
     .filter((peer) => !sameZotzLinkMember(peer, member))
     .map((peer): ZotzLinkPeer => {
       const info = describe(peer)
+      const lead = isZotzGroupLeader(group, peer) ? { lead: true } : {}
       if (peer.hostId === member.hostId) {
-        return { ...info, machine: null, reach: 'direct' }
+        return { ...info, machine: null, reach: 'direct', ...lead }
       }
       return {
         ...info,
         machine: machineName(peer.hostId),
-        reach: member.hostId === LOCAL_EXECUTION_HOST_ID ? 'on-server' : 'reply-only'
+        reach: member.hostId === LOCAL_EXECUTION_HOST_ID ? 'on-server' : 'reply-only',
+        ...lead
       }
     })
   // Other clients' conversations answer a server's mail; this machine cannot reach them at all.
@@ -174,7 +209,8 @@ export function zotzLinkPeersFor(
           shortName: peer.shortName,
           title: peer.title,
           machine: peer.machine,
-          reach: 'reply-only'
+          reach: 'reply-only',
+          ...(isExternalLeader(group, peer) ? { lead: true } : {})
         }))
   return [...peers, ...external]
 }

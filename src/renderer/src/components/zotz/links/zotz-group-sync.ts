@@ -1,7 +1,8 @@
 import { LOCAL_EXECUTION_HOST_ID, type ExecutionHostId } from '../../../../../shared/execution-host'
 import type {
   ZotzLinkExternalMember,
-  ZotzLinkGroup
+  ZotzLinkGroup,
+  ZotzLinkLeader
 } from '../../../../../shared/zotz/conversation-links/zotz-conversation-links-contract'
 import {
   ZOTZ_GROUP_TOMBSTONE_TTL_MS,
@@ -84,14 +85,40 @@ function toHostGroup(group: ZotzLinkGroup, identity: ZotzGroupSyncIdentity): Zot
       ...external
     }))
   ]
+  const leader = group.leader
+    ? 'hostId' in group.leader
+      ? toHostMember(group.leader, identity)
+      : (members.find((m) => m.kind === 'external' && leaderIs(group.leader, m.deviceId, m.path)) ??
+        null)
+    : null
   return {
     id: group.id,
     ...(group.name !== undefined ? { name: group.name } : {}),
     ...(group.order !== undefined ? { order: group.order } : {}),
+    ...(leader ? { leader } : {}),
     createdAt: group.createdAt,
     updatedAt: group.updatedAt ?? group.createdAt,
     members
   }
+}
+
+function leaderIs(leader: ZotzLinkLeader | undefined, deviceId: string, path: string): boolean {
+  return !!leader && 'deviceId' in leader && leader.deviceId === deviceId && leader.path === path
+}
+
+function fromHostLeader(
+  leader: ZotzHostGroupMember | undefined,
+  identity: Pick<ZotzGroupSyncIdentity, 'hostId' | 'deviceId'>
+): ZotzLinkLeader | null {
+  if (!leader) {
+    return null
+  }
+  if (leader.kind === 'self') {
+    return { hostId: identity.hostId, path: leader.path }
+  }
+  return leader.deviceId === identity.deviceId
+    ? { hostId: LOCAL_EXECUTION_HOST_ID, path: leader.path }
+    : { deviceId: leader.deviceId, path: leader.path }
 }
 
 /**
@@ -160,9 +187,11 @@ function adoptHostGroup(
       members.push(own)
     }
   }
+  const leader = fromHostLeader(hostGroup.leader, identity)
   return {
     id: hostGroup.id,
     members,
+    ...(leader ? { leader } : {}),
     createdAt: hostGroup.createdAt,
     updatedAt: hostGroup.updatedAt,
     ...(hostGroup.name !== undefined ? { name: hostGroup.name } : {}),
