@@ -22,7 +22,7 @@ Un **grupo** es una tarea en conjunto que cruza proyectos y máquinas: "Agenda d
 
 - `ZotzLinkGroup` gana `name: string` y `order: number` (opcionales para leer settings viejos; un grupo sin nombre se muestra como "Grupo sin nombre"). Un grupo puede existir con un solo miembro o vacío recién creado.
 - Estar en el grupo = estar enlazado. Agregar o quitar un miembro pasa por `commitZotzLinks`, así que los agentes se enteran igual que hoy.
-- Se guarda en el mismo setting, en la máquina del usuario. Los miembros de un servidor siguen funcionando como en los enlaces cruzados.
+- Se guarda en el mismo setting, en la máquina del usuario, **y además en cada máquina con conversaciones del grupo** (§3.6), para que toda computadora pareada con ese servidor lo vea. Los miembros de un servidor siguen funcionando como en los enlaces cruzados.
 
 ### 3.2 Barra lateral
 
@@ -56,6 +56,17 @@ Un **grupo** es una tarea en conjunto que cruza proyectos y máquinas: "Agenda d
 - La línea se anima unos segundos cuando llega un mensaje nuevo; clic en una línea filtra la lista de mensajes a ese par. Debajo sigue la lista actual.
 - Los hijos se dibujan unidos a su padre con línea punteada.
 
+### 3.6 El grupo vive también en el servidor (2026-12-10)
+
+Antes el grupo solo existía en la máquina donde se creó: otra computadora pareada con la Katana veía las conversaciones sueltas. Ahora:
+
+- **Store por host** `zotz-groups.json` (`src/main/zotz/groups/zotz-group-store.ts`) con RPC `zotz.groups.list` y `zotz.groups.save` (capability `zotz.groups.v1`, permiso `workspace`). Las rutas son las del propio host (`self`); las conversaciones de un cliente se guardan como `external` con el `zotzDeviceId` de ese cliente, su máquina (hostname, o el nombre que el usuario le puso), nombre corto y título.
+- **Cada cliente sincroniza** cada 10 s y justo después de un cambio (`use-zotz-group-sync.ts`) con cada servidor que tenga la capability y con su propia máquina (así un grupo creado en la propia Katana también llega a su store). Cada grupo lleva `updatedAt`: gana la versión más nueva. Los borrados viajan como `deleted` (se olvidan a los 30 días). Lógica pura en `zotz-group-sync.ts` y `applyZotzHostGroupChanges`.
+- **Cada cliente es dueño de sus conversaciones locales**: al adoptar una versión más nueva del servidor conserva las suyas tal como las tiene. Las de otra computadora salen en el grupo atenuadas, con su máquina, y no se abren ("está en MacBook; ábrela ahí").
+- **Avisos a los agentes**: quien hace el cambio avisa como siempre; un miembro del servidor también conoce a los externos (`reply-only`). Al adoptar un cambio ajeno, cada cliente avisa solo a sus conversaciones locales.
+- Un grupo que se queda sin conversaciones de un servidor se borra de ese servidor; en los demás clientes queda con sus conversaciones locales, si tiene.
+- Servidor sin `zotz.groups.v1`: todo sigue como antes.
+
 ## 4. Fases (un PR cada una)
 
 1. [x] **Grupos con nombre** (3.1, 3.2) y "Mover a grupo…" en el menú.
@@ -66,4 +77,4 @@ Un **grupo** es una tarea en conjunto que cruza proyectos y máquinas: "Agenda d
 
 ## 5. Preguntas abiertas
 
-- ¿Los grupos deben verse también desde el teléfono (app móvil)? Por ahora no: el setting es de la máquina.
+- ¿Los grupos deben verse también desde el teléfono? Entre computadoras ya se ven (§3.6). En el teléfono no mientras se use la app oficial de Orca, que no conoce los grupos de Zotz (decisión abierta 2 del `PLAN.md`).

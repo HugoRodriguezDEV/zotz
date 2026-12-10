@@ -84,4 +84,17 @@ export type ZotzLinkGroup = {
   name?: string
   /** Sidebar position among groups, lowest first. */
   order?: number
+  /** Last change, so the newest version wins when a server shares the group with other clients. */
+  updatedAt?: number
+  /** Conversations on other clients of the group's server; shown, but only their machine opens them. */
+  external?: ZotzLinkExternalMember[]
+}
+
+/** A conversation another client put in a server-held group, as that client described it. */
+export type ZotzLinkExternalMember = {
+  deviceId: string
+  path: string
+  machine: string
+  shortName: string
+  title: string
 }

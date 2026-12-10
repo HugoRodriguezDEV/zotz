@@ -24802,7 +24802,8 @@
       "startCreateFailed": "No se pudo arrancar una conversación en {{project}}",
       "startLaunchFailed": "El agente en {{project}} no arrancó",
       "agentClaude": "Claude",
-      "agentCodex": "Codex"
+      "agentCodex": "Codex",
+      "externalHint": "{{name}} está en {{machine}}; ábrela ahí."
     },
     "shortName": {
       "cancel": "Cancelar",
