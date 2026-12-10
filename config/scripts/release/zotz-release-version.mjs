@@ -11,7 +11,7 @@ const MAX_VERSION_PART = 65535
 const ORCA_UPSTREAM_URL = 'https://github.com/stablyai/orca.git'
 const ORCA_MAIN_REF = 'refs/zotz/orca-main'
 const ORCA_TAG_REF_PREFIX = 'refs/zotz/orca-tags/'
-const ORCA_RELEASES_TO_PROBE = 30
+const ORCA_RELEASES_PER_PROBE = 30
 // Zotz releases have a five-digit patch; Orca's own tags mirrored into the fork stay below it.
 const MIN_ZOTZ_PATCH = 10_000
 
@@ -114,29 +114,37 @@ function listRemoteTags(remote) {
 }
 
 function resolveOrcaBaseFromUpstream() {
-  const candidates = stableTagsNewestFirst(listRemoteTags(ORCA_UPSTREAM_URL)).slice(
-    0,
-    ORCA_RELEASES_TO_PROBE
-  )
-  // Own refs so the fork's tags and remotes stay untouched.
-  git([
-    'fetch',
-    '--quiet',
-    '--no-tags',
-    ORCA_UPSTREAM_URL,
-    `+refs/heads/main:${ORCA_MAIN_REF}`,
-    ...candidates.map((tag) => `+refs/tags/${tag}:${ORCA_TAG_REF_PREFIX}${tag}`)
-  ])
-  return resolveOrcaBase(candidates, (tag) => {
-    // Orca cuts each release branch from its main; the cut point tells which main code it carries.
-    const cut = spawnSync('git', ['merge-base', `${ORCA_TAG_REF_PREFIX}${tag}`, ORCA_MAIN_REF], {
-      encoding: 'utf8'
-    })
-    if (cut.status !== 0) {
-      return false
+  const tags = stableTagsNewestFirst(listRemoteTags(ORCA_UPSTREAM_URL))
+  // Orca ships often, so probe older releases in batches until one cut is merged.
+  for (let start = 0; start < tags.length; start += ORCA_RELEASES_PER_PROBE) {
+    const candidates = tags.slice(start, start + ORCA_RELEASES_PER_PROBE)
+    // Own refs so the fork's tags and remotes stay untouched.
+    git([
+      'fetch',
+      '--quiet',
+      '--no-tags',
+      ORCA_UPSTREAM_URL,
+      `+refs/heads/main:${ORCA_MAIN_REF}`,
+      ...candidates.map((tag) => `+refs/tags/${tag}:${ORCA_TAG_REF_PREFIX}${tag}`)
+    ])
+    const tag = candidates.find(isOrcaReleaseCutMerged)
+    if (tag) {
+      return tag.slice(1)
     }
-    return spawnSync('git', ['merge-base', '--is-ancestor', cut.stdout.trim(), 'HEAD']).status === 0
+  }
+  return resolveOrcaBase([], () => false)
+}
+
+/** @param {string} tag */
+function isOrcaReleaseCutMerged(tag) {
+  // Orca cuts each release branch from its main; the cut point tells which main code it carries.
+  const cut = spawnSync('git', ['merge-base', `${ORCA_TAG_REF_PREFIX}${tag}`, ORCA_MAIN_REF], {
+    encoding: 'utf8'
   })
+  if (cut.status !== 0) {
+    return false
+  }
+  return spawnSync('git', ['merge-base', '--is-ancestor', cut.stdout.trim(), 'HEAD']).status === 0
 }
 
 if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
