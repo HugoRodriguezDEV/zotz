@@ -67,7 +67,9 @@ export function useZotzGroupSync(context: ZotzLinkContext): void {
   const servers = useZotzGroupServers()
   const settingsLoaded = useAppStore((s) => s.settings !== null)
   const contextRef = useRef(context)
-  contextRef.current = context
+  useEffect(() => {
+    contextRef.current = context
+  }, [context])
   useEffect(() => {
     if (!settingsLoaded) {
       return
