@@ -23,6 +23,8 @@ import {
   type ZotzLinkMember,
   type ZotzLinkMemberInfo
 } from './zotz-link-groups'
+import { stampZotzGroupChanges } from './zotz-group-sync'
+import { requestZotzGroupSync } from './zotz-group-sync-signal'
 
 export type ZotzLinkContext = {
   hosts: readonly ZotzLinkHost[]
@@ -46,7 +48,12 @@ function groupsChangedFor(
     }
   }
   const signature = (group: ZotzLinkGroup | null): string =>
-    group ? group.members.map((m) => `${m.hostId}\n${m.path}`).join('\t') : ''
+    group
+      ? [
+          ...group.members.map((m) => `${m.hostId}\n${m.path}`),
+          ...(group.external ?? []).map((e) => `${e.deviceId}\n${e.path}`)
+        ].join('\t')
+      : ''
   for (const group of [...prev, ...next]) {
     for (const member of group.members) {
       if (
@@ -59,14 +66,42 @@ function groupsChangedFor(
   return touched
 }
 
+/** Saves the groups with their change times; servers that share them hear on the next sync. */
+async function saveZotzGroups(next: ZotzLinkGroup[]): Promise<void> {
+  const state = useAppStore.getState()
+  const stamped = stampZotzGroupChanges(
+    state.settings?.zotzConversationLinks ?? [],
+    next,
+    state.settings?.zotzDeletedGroups ?? [],
+    Date.now()
+  )
+  await state.updateSettings({
+    zotzConversationLinks: stamped.groups,
+    zotzDeletedGroups: stamped.deleted
+  })
+  requestZotzGroupSync()
+}
+
 /** Saves the groups, then tells every conversation whose partners changed, on its own machine. */
 export async function commitZotzLinks(
   next: ZotzLinkGroup[],
   context: ZotzLinkContext
 ): Promise<void> {
-  const state = useAppStore.getState()
-  const prev = state.settings?.zotzConversationLinks ?? []
-  await state.updateSettings({ zotzConversationLinks: next })
+  const prev = useAppStore.getState().settings?.zotzConversationLinks ?? []
+  await saveZotzGroups(next)
+  await notifyZotzLinkPeers(prev, next, context)
+}
+
+/**
+ * Tells every conversation whose partners changed between `prev` and `next`, on its own machine;
+ * `only` limits it to one machine (another client already told the rest).
+ */
+export async function notifyZotzLinkPeers(
+  prev: readonly ZotzLinkGroup[],
+  next: readonly ZotzLinkGroup[],
+  context: ZotzLinkContext,
+  only?: ExecutionHostId
+): Promise<void> {
   const machineName = (hostId: ExecutionHostId): string =>
     context.hosts.find((h) => h.hostId === hostId)?.name ?? hostId
   const describe = (member: ZotzLinkMember): ZotzLinkMemberInfo => {
@@ -79,6 +114,9 @@ export async function commitZotzLinks(
   const failed: string[] = []
   await Promise.all(
     groupsChangedFor(prev, next).map(async (member) => {
+      if (only !== undefined && member.hostId !== only) {
+        return
+      }
       const host = context.hosts.find((h) => h.hostId === member.hostId)
       if (!host?.supported) {
         return
@@ -143,22 +181,16 @@ function currentGroups(): ZotzLinkGroup[] {
 /** Creates an empty named group; returns its id. */
 export async function createZotzGroupNamed(name: string): Promise<string> {
   const id = createNonSecureContextUuid()
-  await useAppStore.getState().updateSettings({
-    zotzConversationLinks: createZotzGroup(currentGroups(), name, Date.now(), id)
-  })
+  await saveZotzGroups(createZotzGroup(currentGroups(), name, Date.now(), id))
   return id
 }
 
 export function renameZotzGroupNamed(id: string, name: string): Promise<void> {
-  return useAppStore
-    .getState()
-    .updateSettings({ zotzConversationLinks: renameZotzGroup(currentGroups(), id, name) })
+  return saveZotzGroups(renameZotzGroup(currentGroups(), id, name))
 }
 
 export function reorderZotzGroupTo(id: string, index: number): Promise<void> {
-  return useAppStore
-    .getState()
-    .updateSettings({ zotzConversationLinks: reorderZotzGroup(currentGroups(), id, index) })
+  return saveZotzGroups(reorderZotzGroup(currentGroups(), id, index))
 }
 
 export function deleteZotzGroup(id: string, context: ZotzLinkContext): Promise<void> {

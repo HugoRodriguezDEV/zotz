@@ -12,6 +12,7 @@ import { ZOTZ_TASKS_METHODS } from './zotz/zotz-tasks'
 import { ZOTZ_MOBILE_RELAY_METHODS } from './zotz/zotz-mobile-relay'
 import { ZOTZ_FLOWS_METHODS } from './zotz/zotz-flows'
 import { ZOTZ_CONVERSATION_LINK_METHODS } from './zotz/zotz-conversation-links'
+import { ZOTZ_GROUP_METHODS } from './zotz/zotz-groups'
 import { ZOTZ_SYSTEM_MONITOR_METHODS } from './zotz/zotz-system-monitor'
 import { REPO_METHODS } from './projects/repo'
 import { WORKTREE_METHODS } from './workspaces/worktree'
@@ -109,6 +110,7 @@ export const ALL_RPC_METHODS = [
   ...ZOTZ_MOBILE_RELAY_METHODS,
   ...ZOTZ_FLOWS_METHODS,
   ...ZOTZ_CONVERSATION_LINK_METHODS,
+  ...ZOTZ_GROUP_METHODS,
   ...ZOTZ_SYSTEM_MONITOR_METHODS,
   ...REPO_METHODS,
   ...WORKTREE_METHODS,

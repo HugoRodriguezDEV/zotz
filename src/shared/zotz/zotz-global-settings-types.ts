@@ -36,8 +36,15 @@ export type ZotzGlobalSettings = {
   zotzTaskRelay?: ZotzTaskRelayConfig
   /** Own relay for the phone app (Settings → Mobile); absent or disabled means none. */
   zotzMobileRelay?: ZotzMobileRelayConfig
-  /** Conversations linked to work together; this machine is the source of truth for its groups. */
+  /**
+   * Conversations linked to work together. Groups with a server's conversations are also kept on
+   * that server (`zotz.groups.*`), so every client paired with it shows them.
+   */
   zotzConversationLinks?: ZotzLinkGroup[]
+  /** Groups deleted here, until every server that held them has heard (pruned after 30 days). */
+  zotzDeletedGroups?: { id: string; deletedAt: number }[]
+  /** This client's id in server-held groups, so it recognizes its own conversations there. */
+  zotzDeviceId?: string
   /** Agent-created conversations already placed in their group (`host\npath`), so a drag out sticks. */
   zotzPlacedConversations?: string[]
   /** Where each agent stands in a pixel room (group map, machine…): room key → agent key → fractions. */

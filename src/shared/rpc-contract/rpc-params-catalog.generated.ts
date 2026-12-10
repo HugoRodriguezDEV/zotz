@@ -816,6 +816,7 @@ import {
   ZotzFlowsSaveParams,
   ZotzFlowsSubscribeParams
 } from './zotz/zotz-flows-params'
+import { ZotzGroupsListParams, ZotzGroupsSaveParams } from './zotz/zotz-group-params'
 import { ZotzMobileRelayJwksParams } from './zotz/zotz-mobile-relay-params'
 import { ZotzShortNameSetParams, ZotzShortNamesListParams } from './zotz/zotz-short-name-params'
 import {
@@ -1756,6 +1757,8 @@ export const RPC_PARAMS_BY_METHOD = {
   'zotz.flows.runs': ZotzFlowsRunsParams,
   'zotz.flows.save': ZotzFlowsSaveParams,
   'zotz.flows.subscribe': ZotzFlowsSubscribeParams,
+  'zotz.groups.list': ZotzGroupsListParams,
+  'zotz.groups.save': ZotzGroupsSaveParams,
   'zotz.links.messages': ZotzLinkMessagesParams,
   'zotz.links.setPeers': ZotzLinkSetPeersParams,
   'zotz.mobileRelay.jwks': ZotzMobileRelayJwksParams,

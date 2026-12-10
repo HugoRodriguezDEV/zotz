@@ -153,9 +153,9 @@ export function zotzLinkPeersFor(
   describe: (member: ZotzLinkMember) => ZotzLinkMemberInfo,
   machineName: (hostId: ExecutionHostId) => string
 ): ZotzLinkPeer[] {
-  return group.members
+  const peers = group.members
     .filter((peer) => !sameZotzLinkMember(peer, member))
-    .map((peer) => {
+    .map((peer): ZotzLinkPeer => {
       const info = describe(peer)
       if (peer.hostId === member.hostId) {
         return { ...info, machine: null, reach: 'direct' }
@@ -166,4 +166,15 @@ export function zotzLinkPeersFor(
         reach: member.hostId === LOCAL_EXECUTION_HOST_ID ? 'on-server' : 'reply-only'
       }
     })
+  // Other clients' conversations answer a server's mail; this machine cannot reach them at all.
+  const external =
+    member.hostId === LOCAL_EXECUTION_HOST_ID
+      ? []
+      : (group.external ?? []).map((peer): ZotzLinkPeer => ({
+          shortName: peer.shortName,
+          title: peer.title,
+          machine: peer.machine,
+          reach: 'reply-only'
+        }))
+  return [...peers, ...external]
 }

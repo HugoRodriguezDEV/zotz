@@ -7,6 +7,7 @@ import type { Repo } from '../../../../../shared/repository/repo-types'
 import type { ZotzLinkGroup } from '../../../../../shared/zotz/conversation-links/zotz-conversation-links-contract'
 import { useZotzStoreLinkContext } from '../links/use-zotz-store-link-context'
 import { useZotzGroupPlacement } from '../links/use-zotz-group-placement'
+import { useZotzGroupSync } from '../links/use-zotz-group-sync'
 import { useAppStore } from '@/store/index'
 import { createNonSecureContextUuid } from '../../../../../shared/identifiers/non-secure-context-uuid'
 import { startZotzGroupConversations, zotzStartableProjects } from './zotz-group-start'
@@ -57,6 +58,7 @@ export function useZotzSidebarGroups(
   const t = useTranslate()
   const linkContext = useZotzStoreLinkContext(shortNames)
   useZotzGroupPlacement(linkContext)
+  useZotzGroupSync(linkContext)
   const [request, setRequest] = useState<ZotzGroupNameRequest | null>(null)
   const unnamed = t('zotz.groups.unnamed', 'Unnamed group')
   const drag = useZotzSidebarDrag((item: ZotzDragItem, action: ZotzDropAction) => {

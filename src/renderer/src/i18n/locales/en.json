@@ -26432,7 +26432,8 @@
       "startCreateFailed": "Could not start a conversation in {{project}}",
       "startLaunchFailed": "The agent in {{project}} didn't start",
       "agentClaude": "Claude",
-      "agentCodex": "Codex"
+      "agentCodex": "Codex",
+      "externalHint": "{{name}} lives on {{machine}}; open it there."
     },
     "systemMonitor": {
       "cpu": "CPU",

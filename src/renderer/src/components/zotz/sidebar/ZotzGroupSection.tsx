@@ -10,7 +10,11 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger
 } from '@/components/ui/dropdown-menu'
-import type { ZotzLinkGroup } from '../../../../../shared/zotz/conversation-links/zotz-conversation-links-contract'
+import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
+import type {
+  ZotzLinkExternalMember,
+  ZotzLinkGroup
+} from '../../../../../shared/zotz/conversation-links/zotz-conversation-links-contract'
 import { ZotzPixelIcon } from '../pixel-icon/ZotzPixelIcon'
 
 export function zotzGroupName(group: ZotzLinkGroup, unnamed: string): string {
@@ -81,13 +85,41 @@ export function ZotzGroupSection({
           </DropdownMenuContent>
         </DropdownMenu>
       </div>
-      {count === 0 ? (
+      {count === 0 && !group.external?.length ? (
         <p className="py-1.5 pr-2 pl-8 text-xs text-worktree-sidebar-foreground/50">
           {t('zotz.groups.empty', 'Drag conversations here, or use "Move to group" in their menu.')}
         </p>
       ) : (
-        children
+        <>
+          {children}
+          {group.external?.map((member) => (
+            <ZotzExternalMemberRow key={`${member.deviceId}\n${member.path}`} member={member} />
+          ))}
+        </>
       )}
     </section>
+  )
+}
+
+/** A conversation another computer put in this group: listed, but only that computer opens it. */
+function ZotzExternalMemberRow({ member }: { member: ZotzLinkExternalMember }): React.JSX.Element {
+  const t = useTranslate()
+  return (
+    <Tooltip>
+      <TooltipTrigger asChild>
+        <div className="flex min-w-0 items-center gap-2 py-1 pr-2 pl-8 text-worktree-sidebar-foreground/50">
+          <span className="min-w-0 flex-1 truncate text-sm">
+            {member.title || member.shortName}
+          </span>
+          <span className="shrink-0 truncate font-zotz-data text-[13px]">{member.machine}</span>
+        </div>
+      </TooltipTrigger>
+      <TooltipContent side="right">
+        {t('zotz.groups.externalHint', '{{name}} lives on {{machine}}; open it there.', {
+          name: member.shortName,
+          machine: member.machine
+        })}
+      </TooltipContent>
+    </Tooltip>
   )
 }
