@@ -13,7 +13,16 @@ function readReach(value: unknown): ZotzLinkPeer['reach'] | null {
 }
 
 /** One worktree's partners; `changedAt` moves only when they change, so each change is told once. */
-export type ZotzLinkPeerEntry = { peers: ZotzLinkPeer[]; changedAt: number }
+export type ZotzLinkPeerEntry = {
+  peers: ZotzLinkPeer[]
+  changedAt: number
+  /** It leads its group. */
+  lead?: boolean
+  group?: string
+}
+
+/** What a link change sets on one worktree, besides its partners. */
+export type ZotzLinkRole = { lead?: boolean; group?: string }
 
 export type ZotzLinkPeerChange = {
   previous: ZotzLinkPeerEntry | null
@@ -36,7 +45,8 @@ function readPeer(value: unknown): ZotzLinkPeer | null {
     shortName: value.shortName,
     title: value.title,
     machine: value.machine,
-    reach
+    reach,
+    ...(value.lead === true ? { lead: true } : {})
   }
 }
 
@@ -51,15 +61,24 @@ function readLinks(stored: unknown): Record<string, ZotzLinkPeerEntry> {
     if (peers.length > 0) {
       result[path] = {
         peers,
-        changedAt: typeof value.changedAt === 'number' ? value.changedAt : 0
+        changedAt: typeof value.changedAt === 'number' ? value.changedAt : 0,
+        ...(value.lead === true ? { lead: true } : {}),
+        ...(typeof value.group === 'string' ? { group: value.group } : {})
       }
     }
   }
   return result
 }
 
-function samePeers(a: readonly ZotzLinkPeer[], b: readonly ZotzLinkPeer[]): boolean {
-  return JSON.stringify(a) === JSON.stringify(b)
+function sameLink(
+  a: { peers: readonly ZotzLinkPeer[] } & ZotzLinkRole,
+  b: { peers: readonly ZotzLinkPeer[] } & ZotzLinkRole
+): boolean {
+  return (
+    JSON.stringify(a.peers) === JSON.stringify(b.peers) &&
+    (a.lead === true) === (b.lead === true) &&
+    (a.group ?? '') === (b.group ?? '')
+  )
 }
 
 /** The link partners of this host's worktrees, keyed by path; the UI's machine pushes them. */
@@ -83,20 +102,32 @@ export class ZotzLinkPeerStore {
     return key ? links[key] : null
   }
 
-  set(path: string, peers: ZotzLinkPeer[]): Promise<ZotzLinkPeerChange> {
-    const change = this.changes.then(() => this.apply(path, peers))
+  set(path: string, peers: ZotzLinkPeer[], role: ZotzLinkRole = {}): Promise<ZotzLinkPeerChange> {
+    const change = this.changes.then(() => this.apply(path, peers, role))
     this.changes = change.catch(() => undefined)
     return change
   }
 
-  private async apply(path: string, peers: ZotzLinkPeer[]): Promise<ZotzLinkPeerChange> {
+  private async apply(
+    path: string,
+    peers: ZotzLinkPeer[],
+    role: ZotzLinkRole
+  ): Promise<ZotzLinkPeerChange> {
     const current = await this.list()
     const previous = current[path] ?? null
-    if (samePeers(previous?.peers ?? [], peers)) {
+    if (sameLink(previous ?? { peers: [] }, { peers, ...role })) {
       return { previous, current: previous, changed: false }
     }
     const next = { ...current }
-    const entry = peers.length > 0 ? { peers, changedAt: Date.now() } : null
+    const entry =
+      peers.length > 0
+        ? {
+            peers,
+            changedAt: Date.now(),
+            ...(role.lead ? { lead: true } : {}),
+            ...(role.group ? { group: role.group } : {})
+          }
+        : null
     if (entry) {
       next[path] = entry
     } else {

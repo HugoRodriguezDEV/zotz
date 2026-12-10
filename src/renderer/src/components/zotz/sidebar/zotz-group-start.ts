@@ -15,13 +15,23 @@ import { getProjectIdentityKey } from '../../../../../shared/project/host-setup/
 import { slugifyForWorkspaceName } from '../../../../../shared/workspace/naming/workspace-name'
 import type { TuiAgent } from '../../../../../shared/agent-launch/catalog/tui-agent'
 import type { Repo } from '../../../../../shared/repository/repo-types'
-import { moveZotzConversationToGroup, type ZotzLinkContext } from '../links/zotz-link-actions'
+import {
+  makeZotzGroupLeader,
+  moveZotzConversationToGroup,
+  type ZotzLinkContext
+} from '../links/zotz-link-actions'
 
 export type ZotzGroupStart = {
   task: string
   agent: TuiAgent
   repos: readonly Repo[]
+  /** Project whose conversation leads: it gets the task, the others wait for its instructions. */
+  leadRepoId?: string
 }
+
+/** What a conversation that works for a lead starts with; the lead's mail brings the real work. */
+const MEMBER_PROMPT =
+  'You are part of a multi-project session. Wait for instructions from the group lead (its mail arrives here as a new turn) and work only in this project. Reply "ready" and stop for now.'
 
 /** One repo per sidebar project (this machine's copy first), for starting a group's conversations. */
 export function zotzStartableProjects(repos: readonly Repo[]): Repo[] {
@@ -76,17 +86,17 @@ async function createIn(repo: Repo, groupName: string): Promise<{ id: string; pa
   return { id: created.worktree.id, path: created.worktree.path }
 }
 
-async function launchIn(worktreeId: string, start: ZotzGroupStart): Promise<boolean> {
+async function launchIn(worktreeId: string, agent: TuiAgent, prompt: string): Promise<boolean> {
   const result = launchAgentInNewTabWithOutcome({
-    agent: start.agent,
+    agent,
     worktreeId,
-    prompt: start.task,
+    prompt,
     promptDelivery: 'submit-after-ready',
     agentSessionLaunchPlan: planAgentSessionLaunch(useAppStore.getState(), {
       requestId: createNonSecureContextUuid(),
-      agent: start.agent,
+      agent,
       workspace: { kind: 'git-worktree', worktreeId },
-      prompt: start.task,
+      prompt,
       promptDelivery: 'submit-after-ready'
     }),
     // The agent opens the first surface; revealing must not seed a sibling shell.
@@ -111,7 +121,11 @@ export async function startZotzGroupConversations(
   context: ZotzLinkContext
 ): Promise<void> {
   const created: { repo: Repo; id: string; path: string }[] = []
-  for (const repo of start.repos) {
+  // The lead goes first, so it heads the group.
+  const ordered = [...start.repos].sort(
+    (a, b) => Number(b.id === start.leadRepoId) - Number(a.id === start.leadRepoId)
+  )
+  for (const repo of ordered) {
     try {
       created.push({ repo, ...(await createIn(repo, groupName)) })
     } catch (error) {
@@ -135,8 +149,17 @@ export async function startZotzGroupConversations(
     return
   }
   await moveZotzConversationToGroup(first, groupId, context, undefined, rest)
+  const lead = created.find(({ repo }) => repo.id === start.leadRepoId)
+  if (lead) {
+    // Before any agent starts, so each learns its role from its first notice.
+    await makeZotzGroupLeader(
+      { hostId: getRepoExecutionHostId(lead.repo), path: lead.path },
+      context
+    )
+  }
   for (const { repo, id } of created) {
-    if (!(await launchIn(id, start))) {
+    const prompt = !lead || repo.id === lead.repo.id ? start.task : MEMBER_PROMPT
+    if (!(await launchIn(id, start.agent, prompt))) {
       toast.error(
         translate('zotz.groups.startLaunchFailed', "The agent in {{project}} didn't start", {
           project: repo.displayName

@@ -5,6 +5,7 @@ import {
   createZotzGroup,
   findZotzLinkGroup,
   moveZotzMemberToGroup,
+  setZotzGroupLeader,
   type ZotzLinkMember
 } from './zotz-link-groups'
 
@@ -52,6 +53,9 @@ export function placeZotzCreatedConversations(input: {
     if (findZotzLinkGroup(groups, conversation.member)) {
       continue
     }
+    const parent = zotzParentWorktreeId
+      ? input.memberOf(conversation.member.hostId, zotzParentWorktreeId)
+      : null
     let groupId: string | null = null
     if (zotzGroup) {
       const wanted = zotzGroup.trim().toLowerCase()
@@ -61,14 +65,21 @@ export function placeZotzCreatedConversations(input: {
         groups = createZotzGroup(groups, zotzGroup.trim(), input.now, groupId)
         changed = true
       }
-    } else if (zotzParentWorktreeId) {
-      const parent = input.memberOf(conversation.member.hostId, zotzParentWorktreeId)
-      groupId = parent ? (findZotzLinkGroup(groups, parent)?.id ?? null) : null
+      // The agent that brings projects into a group runs it: an ungrouped creator joins first.
+      if (parent && !findZotzLinkGroup(groups, parent)) {
+        groups = moveZotzMemberToGroup(groups, parent, groupId) ?? groups
+      }
+    } else if (parent) {
+      groupId = findZotzLinkGroup(groups, parent)?.id ?? null
     }
     const next = groupId ? moveZotzMemberToGroup(groups, conversation.member, groupId) : null
     if (next) {
       groups = next
       changed = true
+      const group = groups.find((g) => g.id === groupId)
+      if (parent && group && !group.leader && findZotzLinkGroup(groups, parent)?.id === groupId) {
+        groups = setZotzGroupLeader(groups, parent) ?? groups
+      }
     }
   }
   return { groups, placed, changed }

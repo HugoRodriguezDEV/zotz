@@ -14,13 +14,14 @@ import { startZotzGroupConversations, zotzStartableProjects } from './zotz-group
 import {
   createZotzGroupNamed,
   deleteZotzGroup,
+  makeZotzGroupLeader,
   moveZotzConversationToGroup,
   renameZotzGroupNamed,
   reorderZotzGroupTo,
   unlinkZotzConversation,
   type ZotzLinkContext
 } from '../links/zotz-link-actions'
-import { findZotzLinkGroup, sameZotzLinkMember } from '../links/zotz-link-groups'
+import { findZotzLinkGroup, isZotzGroupLeader, sameZotzLinkMember } from '../links/zotz-link-groups'
 import { cn } from '@/lib/class-names'
 import { getProjectIdentityKey } from '../../../../../shared/project/host-setup/project-host-setup-projection'
 import { isBeforeMiddle, useZotzSidebarDrag, type ZotzSidebarDrag } from './use-zotz-sidebar-drag'
@@ -111,7 +112,9 @@ export function useZotzSidebarGroups(
         currentGroupId: findZotzLinkGroup(groups, member)?.id ?? null,
         onMove: (groupId) => void move(groupId).catch(showError),
         onNewGroup: () => askNewGroup(move),
-        onRemove: () => void unlinkZotzConversation(member, linkContext).catch(showError)
+        onRemove: () => void unlinkZotzConversation(member, linkContext).catch(showError),
+        isLead: groups.some((group) => isZotzGroupLeader(group, member)),
+        onMakeLead: () => void makeZotzGroupLeader(member, linkContext).catch(showError)
       }
     },
     rename: (group) =>

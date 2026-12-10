@@ -43,6 +43,8 @@ export type ZotzLinkPeer = {
   /** Display name of the partner's machine; null when it is the same machine. */
   machine: string | null
   reach: 'direct' | 'on-server' | 'reply-only'
+  /** It leads the group: the others follow its instructions and report to it. */
+  lead?: boolean
 }
 
 /** Params of `zotz.links.setPeers`: the partners of one conversation on the answering host. */
@@ -50,6 +52,10 @@ export type ZotzLinkSetPeersParams = {
   path: string
   /** Empty unlinks it: the host forgets the peers and tells the agent the link ended. */
   peers: ZotzLinkPeer[]
+  /** This conversation leads its group. */
+  lead?: boolean
+  /** The group's name, for the notice. */
+  group?: string
 }
 
 export type ZotzLinkMessage = {
@@ -88,7 +94,14 @@ export type ZotzLinkGroup = {
   updatedAt?: number
   /** Conversations on other clients of the group's server; shown, but only their machine opens them. */
   external?: ZotzLinkExternalMember[]
+  /** The conversation that leads (a member here, or another client's conversation by device). */
+  leader?: ZotzLinkLeader
 }
+
+/** A group's leader: one of `members`, or an `external` one (`deviceId` + path). */
+export type ZotzLinkLeader =
+  | { hostId: ExecutionHostId; path: string }
+  | { deviceId: string; path: string }
 
 /** A conversation another client put in a server-held group, as that client described it. */
 export type ZotzLinkExternalMember = {

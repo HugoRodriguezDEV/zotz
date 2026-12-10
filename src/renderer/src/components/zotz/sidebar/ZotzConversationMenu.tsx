@@ -4,6 +4,7 @@ import {
   AtSign,
   Check,
   Copy,
+  Crown,
   Layers,
   LogOut,
   MoreHorizontal,
@@ -48,6 +49,9 @@ export type ZotzGroupMenu = {
   onMove: (groupId: string) => void
   onNewGroup: () => void
   onRemove: () => void
+  /** It leads its group already. */
+  isLead: boolean
+  onMakeLead: () => void
 }
 
 type MenuParts = {
@@ -108,6 +112,12 @@ function GroupSubmenu({
           <Plus className="size-4" />
           {t('zotz.groups.newGroupEllipsis', 'New group…')}
         </Item>
+        {menu.currentGroupId && !menu.isLead ? (
+          <Item onSelect={menu.onMakeLead}>
+            <Crown className="size-4" />
+            {t('zotz.groups.makeLead', 'Lead the group')}
+          </Item>
+        ) : null}
         {menu.currentGroupId ? (
           <Item onSelect={menu.onRemove}>
             <LogOut className="size-4" />

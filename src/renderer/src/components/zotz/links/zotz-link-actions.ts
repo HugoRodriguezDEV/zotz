@@ -18,6 +18,8 @@ import {
   renameZotzGroup,
   reorderZotzGroup,
   sameZotzLinkMember,
+  isZotzGroupLeader,
+  setZotzGroupLeader,
   unlinkZotzMember,
   zotzLinkPeersFor,
   type ZotzLinkMember,
@@ -51,7 +53,11 @@ function groupsChangedFor(
     group
       ? [
           ...group.members.map((m) => `${m.hostId}\n${m.path}`),
-          ...(group.external ?? []).map((e) => `${e.deviceId}\n${e.path}`)
+          ...(group.external ?? []).map((e) => `${e.deviceId}\n${e.path}`),
+          // A lead session's notices name the group and who leads it.
+          ...(group.leader
+            ? [`lead:${JSON.stringify(group.leader)}`, `name:${group.name ?? ''}`]
+            : [])
         ].join('\t')
       : ''
   for (const group of [...prev, ...next]) {
@@ -124,7 +130,9 @@ export async function notifyZotzLinkPeers(
       const group = findZotzLinkGroup(next, member)
       const params: ZotzLinkSetPeersParams = {
         path: member.path,
-        peers: group ? zotzLinkPeersFor(member, group, describe, machineName) : []
+        peers: group ? zotzLinkPeersFor(member, group, describe, machineName) : [],
+        ...(group && isZotzGroupLeader(group, member) ? { lead: true } : {}),
+        ...(group?.leader && group.name ? { group: group.name } : {})
       }
       try {
         await callRuntimeRpc(host.target, 'zotz.links.setPeers', params, { timeoutMs: 15_000 })
@@ -223,4 +231,15 @@ export async function moveZotzConversationToGroup(
   }
   await commitZotzLinks(next, context)
   return true
+}
+
+/** Makes a conversation lead its group: the others follow its instructions and report to it. */
+export async function makeZotzGroupLeader(
+  member: ZotzLinkMember,
+  context: ZotzLinkContext
+): Promise<void> {
+  const next = setZotzGroupLeader(currentGroups(), member)
+  if (next) {
+    await commitZotzLinks(next, context)
+  }
 }
